@@ -4,7 +4,7 @@
  */
 defined( 'ABSPATH' ) || exit;
 
-define( 'CCLB_VERSION', '0.4.2' );
+define( 'CCLB_VERSION', '0.5.0' );
 
 require_once get_template_directory() . '/inc/icons.php';
 require_once get_template_directory() . '/inc/parish.php';
@@ -182,14 +182,24 @@ add_filter( 'wp_sitemaps_posts_query_args', function ( $args, $post_type ) {
 add_filter( 'wp_speculation_rules_configuration', '__return_null' );
 
 /**
- * Create the Give, Harvest and Join pages when the theme is activated (only if the slug is free),
+ * Create the Give, Harvest, Join and Photos pages when the theme is activated (only if the slug is free),
  * so the page templates (page-give.php etc.) are used automatically.
  */
-add_action( 'after_switch_theme', function () {
-	foreach ( array( 'give' => 'Give', 'harvest' => 'Harvest', 'join' => 'Join' ) as $slug => $title ) {
+function cclb_create_pages( $pages ) {
+	foreach ( $pages as $slug => $title ) {
 		if ( ! get_page_by_path( $slug ) ) {
 			wp_insert_post( array( 'post_type' => 'page', 'post_status' => 'publish', 'post_name' => $slug, 'post_title' => $title ) );
 		}
 	}
+}
+add_action( 'after_switch_theme', function () {
+	cclb_create_pages( array( 'give' => 'Give', 'harvest' => 'Harvest', 'join' => 'Join', 'photos' => 'Photos' ) );
 	flush_rewrite_rules();
 } );
+/* Updating a theme does not run the hook above. Photos came in 0.5.0: create it once (add_option fails if it already ran). */
+add_action( 'init', function () {
+	if ( ! get_option( 'cclb_photos_page' ) && add_option( 'cclb_photos_page', '1' ) ) {
+		cclb_create_pages( array( 'photos' => 'Photos' ) );
+		do_action( 'litespeed_purge_all' );
+	}
+}, 20 );

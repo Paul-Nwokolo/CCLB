@@ -1,8 +1,8 @@
 <?php
 /**
  * Plugin Name: CCLB Parish
- * Description: Parish Details screen for the Catholic Church of the Lord's Baptism: Mass times, contacts, monthly rites, giving accounts and gallery, plus the Join and Harvest forms with their saved entries. Works with the CCLB Waterline theme.
- * Version: 0.3.4
+ * Description: Parish Details screen for the Catholic Church of the Lord's Baptism: Mass times, contacts, monthly rites, giving accounts, website photos and videos, plus the Join and Harvest forms with their saved entries. Works with the CCLB Waterline theme.
+ * Version: 0.4.0
  * Requires at least: 6.4
  * Requires PHP: 8.1
  * Author: Paul Nwokolo
@@ -21,6 +21,7 @@ define( 'CCLB_PARISH_FILE', __FILE__ );
 require_once __DIR__ . '/includes/forms.php';
 require_once __DIR__ . '/includes/entries.php';
 require_once __DIR__ . '/includes/hardening.php';
+require_once __DIR__ . '/includes/photos.php';
 
 add_action( 'admin_menu', function () {
 	add_menu_page( 'Parish Details', 'Parish Details', CCLB_PARISH_CAP, 'cclb-parish', 'cclb_parish_screen', 'dashicons-admin-home', 3 );
@@ -31,8 +32,8 @@ add_action( 'admin_enqueue_scripts', function ( $hook ) {
 		return;
 	}
 	wp_enqueue_media();
-	wp_enqueue_style( 'cclb-parish-admin', plugins_url( 'assets/admin.css', __FILE__ ), array(), '0.3.4' );
-	wp_enqueue_script( 'cclb-parish-admin', plugins_url( 'assets/admin.js', __FILE__ ), array(), '0.3.4', true );
+	wp_enqueue_style( 'cclb-parish-admin', plugins_url( 'assets/admin.css', __FILE__ ), array(), '0.4.0' );
+	wp_enqueue_script( 'cclb-parish-admin', plugins_url( 'assets/admin.js', __FILE__ ), array(), '0.4.0', true );
 } );
 
 /* ---------------------------------------------------------------- helpers */
@@ -122,18 +123,14 @@ function cclb_p_media_card( $slot, $label, $help, $d, $alt = false ) {
 	echo '</div></div>';
 }
 
-function cclb_p_gallery_row( $prefix, $i, $g ) {
-	$f = $g['focus'] ?? '';
-	echo '<div class="cclb-row cclb-row--gallery" data-row>';
-	echo cclb_p_thumb_html( $g['id'] ?? 0 ); // phpcs:ignore
-	echo '<div class="cclb-gcol">';
-	echo '<input type="hidden" name="' . esc_attr( "{$prefix}[$i][id]" ) . '" value="' . (int) ( $g['id'] ?? 0 ) . '" data-id>';
-	echo '<input type="hidden" name="' . esc_attr( "{$prefix}[$i][image]" ) . '" value="' . esc_attr( $g['image'] ?? '' ) . '" data-image>';
-	echo '<p><button type="button" class="button" data-pick-id>Choose photo</button> <span class="description">or a video:</span> ';
-	echo '<input type="url" name="' . esc_attr( "{$prefix}[$i][video]" ) . '" value="' . esc_attr( $g['video'] ?? '' ) . '" placeholder="YouTube address" aria-label="YouTube address"></p>';
-	echo '<p><input type="text" name="' . esc_attr( "{$prefix}[$i][alt]" ) . '" value="' . esc_attr( $g['alt'] ?? '' ) . '" placeholder="Describe what it shows. This is the caption (required)" aria-label="Description" maxlength="160"></p>';
-	echo '<p><input type="text" name="' . esc_attr( "{$prefix}[$i][credit]" ) . '" value="' . esc_attr( $g['credit'] ?? '' ) . '" placeholder="Credit (optional), e.g. Photo: Name" aria-label="Credit" maxlength="80"> ' . cclb_p_focus_select( "{$prefix}[$i][focus]", $f ) . '</p>'; // phpcs:ignore
-	echo '</div>';
+function cclb_p_video_row( $prefix, $i, $v ) {
+	$n = "{$prefix}[$i]";
+	echo '<div class="cclb-row cclb-row--video" data-row><div>';
+	echo '<input type="hidden" name="' . esc_attr( "{$n}[added]" ) . '" value="' . (int) ( $v['added'] ?? 0 ) . '">';
+	echo '<p><input type="url" name="' . esc_attr( "{$n}[video]" ) . '" value="' . esc_attr( $v['video'] ?? '' ) . '" placeholder="YouTube address" aria-label="YouTube address"></p>';
+	echo '<p><input type="text" name="' . esc_attr( "{$n}[alt]" ) . '" value="' . esc_attr( $v['alt'] ?? '' ) . '" placeholder="Describe what it shows. This is the caption (required)" aria-label="Description" maxlength="160"></p>';
+	echo '<p class="cclb-pair"><input type="text" name="' . esc_attr( "{$n}[album]" ) . '" value="' . esc_attr( $v['album'] ?? '' ) . '" placeholder="Album (optional), e.g. Harvest 2026" aria-label="Album" maxlength="60" list="cclb-albums"> ';
+	echo '<input type="text" name="' . esc_attr( "{$n}[credit]" ) . '" value="' . esc_attr( $v['credit'] ?? '' ) . '" placeholder="Credit (optional)" aria-label="Credit" maxlength="80"></p></div>';
 	echo '<button type="button" class="button-link-delete" data-remove>Remove</button></div>';
 }
 
@@ -266,11 +263,27 @@ function cclb_parish_screen() {
     </div>
 
     <h2>From the parish: photos and videos</h2>
-    <p class="description">Shown in "From the parish" on the home page, newest first. At most 12 are shown (6 at once, the rest behind "Show more"). The section stays hidden while this list is empty. Each photo needs a description, which is also its caption.</p>
+	<?php
+	if ( $report = get_option( 'cclb_photos_report' ) ) {
+		delete_option( 'cclb_photos_report' );
+		echo '<div class="notice notice-info inline"><p>' . (int) $report['moved'] . ' gallery items were moved to the new system. Photos are now chosen in the Media Library.' . ( $report['no'] ? ' Could not be moved (no longer in the Media Library, or no description): ' . esc_html( implode( ', ', $report['no'] ) ) . '.' : '' ) . '</p></div>';
+	}
+	$shown = count( array_filter( cclb_photos_pool(), fn( $i ) => $i['id'] > 0 ) );
+	?>
+    <p><strong>Photos</strong> are chosen in the <a href="<?php echo esc_url( admin_url( 'upload.php?mode=list' ) ); ?>">Media Library</a>: open a photo, write its Alternative Text (the caption), then tick "Show on the parish website". <?php echo (int) $shown; ?> shown now. All of them are on the <a href="<?php echo esc_url( home_url( '/photos/' ) ); ?>">Photos page</a>; the home page shows six.</p>
+    <p><label for="f-gallery_rotate"><strong>Change the six on the home page</strong></label>
+      <select id="f-gallery_rotate" name="gallery_rotate"><?php
+	foreach ( cclb_p_rotate_options() as $k => $l ) {
+		echo '<option value="' . esc_attr( $k ) . '"' . selected( $d['gallery_rotate'] ?? 'hour', $k, false ) . '>' . esc_html( $l ) . '</option>';
+	}
+		?></select></p>
+    <p class="description">They are picked from the newest 24. Everyone sees the same six at the same time.</p>
+    <h3>Videos</h3>
+    <datalist id="cclb-albums"><?php foreach ( cclb_photo_albums() as $a ) { echo '<option value="' . esc_attr( $a ) . '"></option>'; } ?></datalist>
     <div data-repeater>
-      <div class="cclb-rows" data-rows><?php foreach ( (array) $d['gallery'] as $i => $g ) { cclb_p_gallery_row( 'gallery', $i, $g ); } ?></div>
-      <template data-template><?php cclb_p_gallery_row( 'gallery', '__i__', array() ); ?></template>
-      <button type="button" class="button" data-add>Add a photo or video</button>
+      <div class="cclb-rows" data-rows><?php foreach ( (array) ( $d['videos'] ?? array() ) as $i => $v ) { cclb_p_video_row( 'videos', $i, $v ); } ?></div>
+      <template data-template><?php cclb_p_video_row( 'videos', '__i__', array() ); ?></template>
+      <button type="button" class="button" data-add>Add a video</button>
     </div>
 
 	<?php submit_button( 'Save' ); ?>
@@ -431,45 +444,32 @@ function cclb_p_save_media( $r, $old, &$errors ) {
 	return $out;
 }
 
-function cclb_p_save_gallery( $r, &$errors ) {
-	$gallery = array();
-	foreach ( (array) ( $r['gallery'] ?? array() ) as $g ) {
-		$vid = cclb_p_youtube( $g['video'] ?? '', $errors );
-		$id  = cclb_p_image_id( $g['id'] ?? 0 );
-		$img = esc_url_raw( wp_unslash( $g['image'] ?? '' ) );
-		if ( ! $id && $img ) {
-			$id = cclb_p_image_id( attachment_url_to_postid( $img ) );
-		}
-		if ( $vid ) { // a video wins over a photo in the same row
-			$id  = 0;
-			$img = '';
-		}
-		if ( ! $id && ! $vid ) {
+function cclb_p_rotate_options() {
+	return array( 'hour' => 'Every hour', 'day' => 'Every day', 'off' => 'Off (newest 6)' );
+}
+
+function cclb_p_save_videos( $r, &$errors ) {
+	$videos = array();
+	foreach ( (array) ( $r['videos'] ?? array() ) as $v ) {
+		$url = cclb_p_youtube( $v['video'] ?? '', $errors );
+		if ( ! $url ) {
 			continue;
 		}
-		$alt = cclb_p_text( $g['alt'] ?? '', 160 );
+		$alt = cclb_p_text( $v['alt'] ?? '', 160 );
 		if ( '' === $alt ) {
-			$errors[] = ( $vid ? 'A video' : 'A photo' ) . ' in "From the parish" was not saved because it has no description. Add one (it is also the caption) and save again.';
+			$errors[] = 'A video was not saved because it has no description. Add one (it is also the caption) and save again.';
 			continue;
 		}
-		if ( $id ) {
-			cclb_p_ensure_sizes( $id );
-			$img = wp_get_attachment_image_url( $id, 'large' ) ?: $img;
-			cclb_p_weight_check( $id, 'cclb-800', 80, '"' . $alt . '"', $errors );
-		}
-		$gallery[] = array(
-			'id'     => $id,
-			'image'  => $img,
-			'video'  => $vid,
+		$videos[] = array(
+			'video'  => $url,
 			'alt'    => $alt,
-			'credit' => cclb_p_text( $g['credit'] ?? '', 80 ),
-			'focus'  => cclb_p_focus_clean( $g['focus'] ?? '' ),
+			'credit' => cclb_p_text( $v['credit'] ?? '', 80 ),
+			'album'  => trim( preg_replace( '/\s+/u', ' ', cclb_p_text( $v['album'] ?? '', 60 ) ) ),
+			'added'  => (int) ( $v['added'] ?? 0 ) ?: time(),
 		);
 	}
-	if ( count( $gallery ) > 12 ) {
-		$errors[] = 'You have ' . count( $gallery ) . ' items in "From the parish". The website shows the first 12; remove some or reorder to choose which.';
-	}
-	return $gallery;
+	usort( $videos, fn( $a, $b ) => $b['added'] <=> $a['added'] );
+	return $videos;
 }
 
 add_action( 'admin_post_cclb_parish_save', function () {
@@ -554,7 +554,9 @@ add_action( 'admin_post_cclb_parish_save', function () {
 	$new['harvest_on'] = ! empty( $r['harvest_on'] );
 
 	$new['media']   = cclb_p_save_media( $r, $old, $errors );
-	$new['gallery'] = cclb_p_save_gallery( $r, $errors );
+	$new['videos']  = cclb_p_save_videos( $r, $errors );
+	$rotate         = (string) ( $r['gallery_rotate'] ?? '' );
+	$new['gallery_rotate'] = isset( cclb_p_rotate_options()[ $rotate ] ) ? $rotate : 'hour';
 
 	cclb_p_save_history( get_option( 'cclb_parish', array() ) );
 	update_option( 'cclb_parish', $new, false );
@@ -578,6 +580,8 @@ add_action( 'admin_post_cclb_parish_restore', function () {
 	$h = get_option( 'cclb_parish_history', array() );
 	if ( $h ) {
 		$last = array_pop( $h );
+		// Versions saved before 0.4.0 know nothing of these: keep the current ones.
+		$last['data'] = (array) $last['data'] + array_intersect_key( (array) get_option( 'cclb_parish', array() ), array( 'videos' => 1, 'gallery_rotate' => 1 ) );
 		update_option( 'cclb_parish', $last['data'], false );
 		cclb_p_purge_cache();
 		update_option( 'cclb_parish_history', $h, false );

@@ -36,6 +36,11 @@ $week = $p['week'];
 <dialog class="lightbox" id="lightbox" aria-label="Image, larger">
   <button class="lightbox__close" type="button" data-lightbox-close>Close</button>
   <img alt="" width="1200" height="900" decoding="async">
+  <div class="lightbox__bar" data-lightbox-bar hidden>
+    <button class="round-btn lightbox__prev" type="button" data-lightbox-step="-1" aria-label="Previous photo"><?php echo cclb_icon( 'arrow' ); // phpcs:ignore ?></button>
+    <p aria-live="polite" data-lightbox-cap></p>
+    <button class="round-btn" type="button" data-lightbox-step="1" aria-label="Next photo"><?php echo cclb_icon( 'arrow' ); // phpcs:ignore ?></button>
+  </div>
 </dialog>
 <?php wp_footer(); ?>
 </body>

@@ -95,27 +95,117 @@ function initVideo() {
 }
 
 /* ---------------------------------------------------------------------
-   The reach: items 7 to 12 wait behind one button (and do not download
-   until then). Focus moves to the first new item.
+   Home gallery: which six. The page comes from a page cache, so the choice
+   is made here, from the clock: the hour (or day) in Lagos is the seed, so
+   everyone sees the same six. Hidden items are never downloaded.
    --------------------------------------------------------------------- */
-function initReach() {
-  $$('[data-reach-more]').forEach((btn) => {
-    const list = document.getElementById(btn.getAttribute('aria-controls'));
-    if (!list) return;
-    btn.addEventListener('click', () => {
-      const more = $$(':scope > li[hidden]', list);
-      more.forEach((li) => { li.hidden = false; });
-      btn.closest('.reach__more')?.remove();
-      initFrames(list);
-      ScrollTrigger?.refresh();
-      more[0]?.querySelector('button, a')?.focus({ preventScroll: false });
-    });
+const SHOWN = 6;
+
+/** Six of n places for a seed. Two seeds in a row never give the same six, and each item gets an equal turn. */
+function pick(n, seed) {
+  // A fixed shuffle, so neighbours in time (one Mass, one feast) do not always appear together.
+  const order = Array.from({ length: n }, (_, i) => i);
+  let r = 2026 + n;
+  for (let i = n - 1; i > 0; i--) {
+    r = (r * 48271) % 2147483647;
+    const j = r % (i + 1);
+    [order[i], order[j]] = [order[j], order[i]];
+  }
+  // Slide a window of six along it. A stride sharing no factor with n visits every start.
+  const gcd = (a, b) => (b ? gcd(b, a % b) : a);
+  const stride = [5, 7, 11, 13].find((s) => gcd(s, n) === 1);
+  const start = (seed * stride) % n;
+  return new Set(Array.from({ length: SHOWN }, (_, i) => order[(start + i) % n]));
+}
+
+function initRotate() {
+  $$('[data-rotate]').forEach((list) => {
+    const items = [...list.children];
+    if (items.length <= SHOWN) return;
+    const lagos = Date.now() + 3600e3; // UTC+1 all year
+    const seed = Math.floor(lagos / (list.dataset.rotate === 'day' ? 864e5 : 36e5));
+    const chosen = pick(items.length, seed);
+    const sizes = JSON.parse(list.dataset.sizes || '[]');
+    const on = items.filter((_, i) => chosen.has(i));
+    const off = items.filter((_, i) => !chosen.has(i));
+    off.forEach((li) => { li.hidden = true; });
+    on.forEach((li, i) => { if (sizes[i]) li.querySelector('img')?.setAttribute('sizes', sizes[i]); });
+    list.append(...on, ...off); // the layout goes by position
+    on.forEach((li) => { li.hidden = false; });
   });
+}
+
+/* ---------------------------------------------------------------------
+   Photos page: "Show more" fetches the next page and adds its 24 items.
+   An album cut by the page break is joined up again. If anything fails,
+   the link does what a link does.
+   --------------------------------------------------------------------- */
+function initDeferred() {
+  const io = new IntersectionObserver((entries) => entries.forEach(({ isIntersecting, target: img }) => {
+    if (!isIntersecting) return;
+    io.unobserve(img);
+    img.loading = 'eager'; // it is near enough now
+    if (img.dataset.srcset) img.srcset = img.dataset.srcset;
+    img.src = img.dataset.src;
+    img.removeAttribute('data-src');
+  }), { rootMargin: '600px 0px' });
+  $$('img[data-src]').forEach((img) => io.observe(img));
+}
+
+function initPhotos() {
+  if (!document.querySelector('[data-photos-more]')) return;
+  let loading = null;
+
+  const load = async () => {
+    const more = document.querySelector('[data-photos-more]');
+    if (!more) return null;
+    const res = await fetch(more.querySelector('a').href);
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    const next = new DOMParser().parseFromString(await res.text(), 'text/html');
+    const sections = $$('[data-album]', next);
+    if (!sections.length) throw new Error('no photos in the next page');
+    const nextMore = next.querySelector('[data-photos-more]');
+    next.querySelectorAll('.reach__more, .wl-reach noscript').forEach((el) => el.remove());
+    more.remove();
+    let last = $$('[data-album]').pop();
+    let first = null;
+    sections.forEach((s) => {
+      if (s.dataset.album === last.dataset.album) {
+        const items = [...s.querySelector('.wl-reach').children].map((li) => document.importNode(li, true));
+        last.querySelector('.wl-reach').append(...items);
+        first ??= items[0];
+      } else {
+        const add = document.importNode(s, true);
+        last.after(add);
+        last = add;
+        first ??= add.querySelector('li');
+      }
+    });
+    if (nextMore) last.append(document.importNode(nextMore, true));
+    initDeferred();
+    if (gsap && ScrollTrigger) { initFrames(); ScrollTrigger.refresh(); }
+    return first;
+  };
+  // One request at a time, whether from the button or from the lightbox (main.js).
+  window.__morePhotos = () => (loading ??= load().finally(() => { loading = null; }));
+
+  document.addEventListener('click', (e) => {
+    const a = e.target.closest('[data-photos-more] a');
+    if (!a || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+    e.preventDefault();
+    e.stopPropagation(); // not a page transition
+    a.setAttribute('aria-busy', 'true');
+    window.__morePhotos()
+      .then((li) => li?.querySelector('button')?.focus())
+      .catch(() => { location.href = a.href; });
+  }, true);
 }
 
 function boot() {
   initVideo();
-  initReach();
+  initRotate();
+  initDeferred();
+  initPhotos();
   if (!gsap || !ScrollTrigger) return;
   initFrames();
   // main.js measures and refreshes after fonts; refresh once more when photos have their size.

@@ -8,6 +8,9 @@ function cclb_nav() {
 	if ( cclb_harvest_on() ) {
 		$nav['Harvest'] = '/harvest/';
 	}
+	if ( get_page_by_path( 'photos' ) ) {
+		$nav['Photos'] = '/photos/';
+	}
 	$nav['Visit'] = '/#visit';
 	return $nav;
 }

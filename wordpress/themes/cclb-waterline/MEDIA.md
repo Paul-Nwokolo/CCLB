@@ -7,7 +7,7 @@ What the parish should photograph next is in `SHOTLIST.md`.
 | File | What it is |
 |---|---|
 | `assets/css/media.css` | The whole media layer. Load after `site.css` |
-| `assets/js/media.js` | Surfacing, idle wave, video facade, "Show more". ES module, load **after** `main.js` |
+| `assets/js/media.js` | Surfacing, idle wave, video facade, the home page's six, "Show more" on Photos. ES module, load **after** `main.js` |
 | `prototype/media.html` | Static home page with every slot filled. Open it through any local server from the theme folder (`python -m http.server`, then `/prototype/media.html`). `?n=0`, `1`, `3`, `6`, `12` sets the gallery count |
 | `prototype/img/` | WebP files for the prototype only. Real parish photos with **no identifiable people** |
 | `SHOTLIST.md` | Photos to take next, for the parish office |
@@ -26,13 +26,22 @@ Every slot is optional. When a slot is empty, that part of the page looks exactl
 | `door_harvest` | Harvest row, same. Shown only while Harvest season is on | **3:2** | **720 × 480** | None | Produce, the altar on Harvest Sunday | Row as today |
 | `visit` | Home, "Visit", under the address | **3:2 landscape** | **1600 × 1067** | Required. What a first-time visitor will see, e.g. "The parish gate on Osapa London road" | Not needed | Address and contacts only, as today |
 | `visit_video` | Home, "Visit", beside the photo | **16:9** (YouTube) | A YouTube address | Title + one-line caption + credit (required if the video is not the parish's own) | n/a | Not shown |
-| `gallery` (existing repeater) | Home, "From the parish" | Each photo keeps **its own shape**, trimmed to a range set by its position (below) | **1600 px on the long side** (1200 accepted) | Required. It is also the visible caption, 160 characters at most | Only with the permission of everyone recognisable; children only with written guardian consent | Section hidden |
+| Photos (Media Library) and `videos` (Parish Details) | Home, "From the parish", and `/photos/` | Each photo keeps **its own shape**, trimmed to a range set by its position (below) | **1600 px on the long side** (1200 accepted) | Required. It is also the visible caption, 160 characters at most | Only with the permission of everyone recognisable; children only with written guardian consent | Home: section hidden. `/photos/`: a short note |
 
-**Gallery: how many.** At most **12** are shown, in the order the office sets (put the newest first).
-Items 1 to 6 appear at once; 7 to 12 wait behind a "Show 6 more" button and are not downloaded
-until it is pressed. A 13th item is ignored (Parish Details should say so).
+**The pool.** Since theme 0.5.0 and plugin 0.4.0, photos are switched on in the Media Library and there is
+no limit. Order is newest first, by when a photo was switched on (`cclb_pool()` in `inc/media.php`).
 
-**Gallery: how each position trims a photo** (the layout repeats every six items):
+**Home: six at a time.** The page may be cached for days, so the server cannot choose. It prints the
+newest 24, the first six visible and the rest `hidden` (never downloaded). `media.js` picks six with the
+Lagos hour (UTC+1) as the seed, so everyone sees the same six, and moves them to the front because the
+layout goes by position. Two hours in a row never show the same six, and every item gets an equal turn.
+Parish Details can set it to each day, or off (newest six). Without JavaScript: the newest six.
+
+**`/photos/`.** By album, the album with the newest item first; items without an album are under "From
+the parish". 24 items at a time: "Show more" fetches `/photos/page/2/` and joins an album that the page
+break cut. Without JavaScript it is a plain link.
+
+**How each position trims a photo** (the layout repeats every six items, in every album):
 
 | Position | Columns (12-col grid) | Accepted shape (width ÷ height) |
 |---|---|---|
@@ -53,7 +62,7 @@ important part in view when the shape trims the photo. Default `50% 50%`.
 
 ## 2. Data shape (option `cclb_parish`)
 
-Add one key, `media`, and two optional fields on gallery items. Store **attachment IDs**, not URLs,
+Photo slots are in the key `media`. Store **attachment IDs**, not URLs,
 so WordPress can build `srcset` and report width, height and file size.
 
 ```php
@@ -65,8 +74,10 @@ so WordPress can build `srcset` and report width, height and file size.
 	'visit'        => array( 'id' => 0, 'alt' => '', 'focus' => '' ),
 	'visit_video'  => array( 'url' => '', 'title' => '', 'caption' => '', 'credit' => '' ),
 ),
-// gallery items, existing:  array( 'image' => url, 'video' => embed url, 'alt' => text )
-// add (optional):           'id' => attachment id, 'credit' => 'Photo: …', 'focus' => '50% 40%'
+'videos' => array( array( 'video' => embed url, 'alt' => text, 'credit' => '', 'album' => '', 'added' => time ) ),
+'gallery_rotate' => 'hour', // or 'day', 'off'
+// Photos are not in this option: they are attachments with post meta _cclb_show, _cclb_sort, _cclb_album,
+// _cclb_credit, _cclb_focus, and their Alternative Text. `gallery` is the list used before plugin 0.4.0.
 ```
 
 - The plugin's "Choose photo" button already opens the media frame; save `attachment.id` as well as
@@ -113,10 +124,13 @@ Thumbnails" plugin) so photos already in the library get these sizes.
 
 **Page totals (prototype, measured):** first screen adds **92 KB** on a laptop and **43 KB** on a
 phone (the hero only). Scrolling the whole home page with 6 gallery items loads **417 KB** of images
-on a laptop and **404 KB** on a phone, including the crest and two video thumbnails. "Show 6 more"
-adds up to about 350 KB. Door photos cost **0 KB** on touch devices and load only on hover on a laptop.
-**Budget: ≤ 120 KB on the first screen, ≤ 450 KB for the home page with 6 gallery items, ≤ 800 KB
-with 12.**
+on a laptop and **404 KB** on a phone, including the crest and two video thumbnails. Door photos cost **0 KB** on touch devices and load only on hover on a laptop.
+**Budget: ≤ 120 KB of images on the first screen, ≤ 450 KB for the home page with 6 gallery items.**
+
+**`/photos/`, first screen, everything included** (theme 0.5.0, 30 test items, text files gzipped):
+**198 KB** on a laptop, **223 KB** on a phone with a 3x screen. **Budget: ≤ 300 KB.** Browsers fetch lazy
+images up to 2,500 px ahead, which made it 318 and 481 KB, so on this page `media.js` starts each image
+600 px ahead (`data-src`, with a `<noscript>` copy).
 
 ---
 
@@ -164,7 +178,9 @@ The image is described by the caption, so `alt=""` plus `aria-describedby`:
 </figure>
 ```
 
-The lightbox itself is the existing one in `footer.php` / `main.js` (`[data-lightbox]`).
+The lightbox is in `footer.php` / `main.js` (`[data-lightbox]`). Inside a `[data-lightbox-group]` list it
+has Previous and Next (buttons and arrow keys) that stay in that list and skip videos. On `/photos/`,
+`data-photos` is the album's photo count and `data-before` how many were on earlier pages.
 
 ### 4.3 The video facade (gallery videos and `visit_video`)
 
@@ -244,12 +260,12 @@ Replace the whole `#gallery` section in `front-page.php` (and drop the `.strip-c
 <section class="band band--normal reach" id="gallery" data-tone="water" aria-labelledby="gallery-title">
   EDGE (cclb_edge())
   <div class="wrap grid reach__head"><div><h2 class="h-xl" id="gallery-title" data-split>From the parish</h2><p>Photos and recordings from parish life, posted by the parish office.</p></div></div>
-  <ol class="wrap grid wl-reach" id="reach-list" role="list" data-count="N">
+  <!-- data-rotate and data-sizes only when there are more than 6 items and rotation is on -->
+  <ol class="wrap grid wl-reach" id="reach-list" role="list" data-lightbox-group data-rotate="hour" data-sizes='["…six sizes values…"]'>
     <li> FRAME 4.2 or 4.3 </li>            <!-- items 1 to 6 -->
-    <li hidden> FRAME 4.2 or 4.3 </li>     <!-- items 7 to 12: the hidden attribute stops the download -->
+    <li hidden> FRAME 4.2 or 4.3 </li>     <!-- items 7 to 24: the hidden attribute stops the download -->
   </ol>
-  <!-- only when N > 6 -->
-  <div class="wrap reach__more"><button class="btn" type="button" data-reach-more aria-controls="reach-list">Show M more ARROW_SVG</button></div>
+  <div class="wrap reach__more"><a class="btn" href="/photos/" data-dest="Photos">See all photos ARROW_SVG</a></div>
 </section>
 ```
 
@@ -298,7 +314,9 @@ echo '<script type="module" src="' . $u( 'assets/js/media.js' ) . '"></script>' 
 | Idle wave | `.wl-frame__tide .wave` | Travels slowly on GSAP's ticker (the one clock), only while the frame is on screen |
 | Hover / focus | CSS only | The water rises a quarter of the photo; "Open larger" or "Play" lifts. Same verb as buttons and door rows |
 | Video facade | `[data-yt]`, `data-yt-title` | Preconnects to youtube-nocookie on first hover/focus; on click removes the thumbnail, adds the iframe, focuses it, drops the water below the video (`.is-playing`) |
-| Show more | `[data-reach-more]` + `aria-controls` | Un-hides items 7 to 12, removes the button, starts their surfacing, focuses the first new item |
+| The home page's six | `[data-rotate]`, `data-sizes` | Picks six from the Lagos hour or day, moves them to the front, un-hides them, hides the rest |
+| Show more (`/photos/`) | `[data-photos-more]`, `[data-album]` | Fetches the next 24, joins a cut album, starts their surfacing, focuses the first new item. On any error the link opens normally |
+| Lightbox Previous / Next | `[data-lightbox-group]`, `data-lightbox-step` | Arrow keys too. At a page break it loads the next 24 first. Closing puts focus on the last photo seen |
 
 Without JavaScript every frame is complete and at rest; the lightbox and video buttons need JS (as today).
 

@@ -113,7 +113,10 @@ function cclb_defaults() {
 			),
 		),
 		'harvest_on' => false, // Harvest season: menu, home page and new commitments
-		'gallery'   => array(), // items: array( 'id' => attachment id, 'image' => url, 'video' => YouTube address, 'alt' => text, 'credit' => text, 'focus' => '50% 50%' ), at most 12 shown
+		// Photos come from the Media Library (the plugin's includes/photos.php). `gallery` is the list used before plugin 0.4.0.
+		'gallery'   => array(),
+		'videos'    => array(), // items: array( 'video' => YouTube address, 'alt' => text, 'credit' => text, 'album' => text, 'added' => time )
+		'gallery_rotate' => 'hour', // the six on the home page change every 'hour', every 'day', or 'off' (newest six)
 		// Photo slots (attachment ids, so WordPress can build the sizes). All empty by default: the page is type only.
 		'media'     => array(
 			'hero'         => array( 'id' => 0, 'focus' => '' ),

@@ -443,16 +443,58 @@ function initLightbox() {
   const box = $('#lightbox');
   if (!box) return;
   const img = $('img', box);
+  const bar = $('[data-lightbox-bar]', box);
   let trigger = null;
-  document.addEventListener('click', (e) => {
-    const b = e.target.closest('[data-lightbox]');
-    if (!b) return;
+  let group = null; // [data-lightbox-group]: Previous and Next stay inside it
+  let busy = false;
+  const photos = () => (group ? $$('[data-lightbox]', group).filter((b) => !b.closest('[hidden]')) : []);
+
+  const show = (b) => {
     trigger = b;
     img.src = b.dataset.lightbox;
     img.alt = b.dataset.alt || '';
+    const list = photos();
+    const many = Boolean(bar) && list.length > 1;
+    box.classList.toggle('has-bar', many);
+    if (!bar) return;
+    bar.hidden = !many;
+    const before = Number(group?.dataset.before) || 0; // photos of this album on earlier pages
+    const total = Number(group?.dataset.photos) || list.length;
+    $('[data-lightbox-cap]', bar).textContent = many ? `Photo ${before + list.indexOf(b) + 1} of ${total}. ${img.alt}` : '';
+  };
+
+  const step = async (dir) => {
+    if (busy || !group) return;
+    let list = photos();
+    if (list.length < 2) return;
+    let i = list.indexOf(trigger) + dir;
+    const loaded = (Number(group.dataset.before) || 0) + list.length;
+    if (i >= list.length && loaded < (Number(group.dataset.photos) || 0) && window.__morePhotos) {
+      busy = true; // the album goes on in the next 24
+      await window.__morePhotos().catch(() => {});
+      busy = false;
+      if (!box.open) return;
+      list = photos();
+    }
+    i = (i + list.length) % list.length;
+    show(list[i]);
+    if (!reduced) gsap.fromTo(img, { x: 24 * dir, autoAlpha: 0 }, { x: 0, autoAlpha: 1, duration: 0.45, ease: ease.out, overwrite: true });
+  };
+
+  document.addEventListener('click', (e) => {
+    const b = e.target.closest('[data-lightbox]');
+    if (!b) return;
+    group = b.closest('[data-lightbox-group]');
+    show(b);
     box.showModal();
     stopScroll();
-    if (!reduced) gsap.fromTo(img, { y: 30, autoAlpha: 0 }, { y: 0, autoAlpha: 1, duration: 0.8, ease: ease.out });
+    if (!reduced) gsap.fromTo(img, { x: 0, y: 30, autoAlpha: 0 }, { y: 0, autoAlpha: 1, duration: 0.8, ease: ease.out });
+  });
+  $$('[data-lightbox-step]', box).forEach((b) => b.addEventListener('click', () => step(Number(b.dataset.lightboxStep))));
+  box.addEventListener('keydown', (e) => {
+    if (e.key !== 'ArrowRight' && e.key !== 'ArrowLeft') return;
+    e.preventDefault();
+    step(e.key === 'ArrowRight' ? 1 : -1);
   });
   $('[data-lightbox-close]', box).addEventListener('click', () => box.close());
   box.addEventListener('click', (e) => { if (e.target === box) box.close(); });

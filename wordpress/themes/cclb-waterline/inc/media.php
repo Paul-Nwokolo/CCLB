@@ -163,25 +163,34 @@ function cclb_hero_picture( $h ) {
 		. cclb_img_tag( $a, '100vw', '', false ) . '</picture>';
 }
 
-/** Gallery items as they will be shown (at most 12), each with what the frame needs. */
-function cclb_reach_items() {
+/**
+ * Every photo and video the parish shows, newest first: from the plugin (Media Library and Parish Details),
+ * or from the old gallery list while a plugin older than 0.4.0 is active.
+ */
+function cclb_pool() {
+	static $out = null;
+	if ( null !== $out ) {
+		return $out;
+	}
 	$out = array();
-	foreach ( array_values( (array) cclb_parish( 'gallery' ) ) as $g ) {
-		if ( count( $out ) >= 12 ) {
-			break;
-		}
-		$alt = cclb_plain( trim( (string) ( $g['alt'] ?? '' ) ) );
-		$yt  = cclb_yt_id( $g['video'] ?? '' );
+	foreach ( function_exists( 'cclb_photos_pool' ) ? cclb_photos_pool() : array_values( (array) cclb_parish( 'gallery' ) ) as $g ) {
+		$it = array(
+			'alt'    => cclb_plain( trim( (string) ( $g['alt'] ?? '' ) ) ),
+			'credit' => cclb_plain( (string) ( $g['credit'] ?? '' ) ),
+			'album'  => cclb_plain( trim( (string) ( $g['album'] ?? '' ) ) ),
+			'focus'  => cclb_focus( $g['focus'] ?? '' ),
+		);
+		$yt = cclb_yt_id( $g['video'] ?? '' );
 		if ( $yt ) {
-			$out[] = array( 'type' => 'video', 'yt' => $yt, 'alt' => $alt, 'credit' => cclb_plain( (string) ( $g['credit'] ?? '' ) ) );
+			$out[] = array( 'type' => 'video', 'yt' => $yt ) + $it;
 			continue;
 		}
 		$id = (int) ( $g['id'] ?? 0 );
 		if ( ! $id && ! empty( $g['image'] ) ) {
 			$id = (int) attachment_url_to_postid( $g['image'] );
 		}
-		if ( $id && wp_attachment_is_image( $id ) && '' !== $alt ) {
-			$out[] = array( 'type' => 'photo', 'id' => $id, 'alt' => $alt, 'credit' => cclb_plain( (string) ( $g['credit'] ?? '' ) ), 'focus' => cclb_focus( $g['focus'] ?? '' ) );
+		if ( $id && wp_attachment_is_image( $id ) && '' !== $it['alt'] ) {
+			$out[] = array( 'type' => 'photo', 'id' => $id ) + $it;
 		}
 	}
 	return $out;
@@ -206,11 +215,13 @@ function cclb_reach_sizes( $n, $count ) {
 	}
 }
 
-/** One gallery item as a list entry. $n is 1-based. */
-function cclb_reach_item( $it, $n, $count ) {
-	$hidden = $n > 6 ? ' hidden' : '';
+/**
+ * One gallery item as a list entry. $n is its 1-based place in the list, which sets its size and shape.
+ * A hidden item is not downloaded.
+ */
+function cclb_reach_item( $it, $n, $count, $capid, $hide = false ) {
+	$hidden = $hide ? ' hidden' : '';
 	$sizes  = cclb_reach_sizes( $n, $count );
-	$capid  = 'reach-cap-' . $n;
 	if ( 'video' === $it['type'] ) {
 		$f = cclb_video_frame( $it['yt'], $it['alt'], $it['alt'], $it['credit'], $capid, $sizes );
 		return $f ? '<li' . $hidden . '>' . $f . '</li>' : '';
@@ -229,12 +240,19 @@ function cclb_reach_item( $it, $n, $count ) {
 		. '<figcaption class="wl-frame__cap" id="' . esc_attr( $capid ) . '">' . esc_html( $it['alt'] ) . ( $it['credit'] ? '<small>' . esc_html( $it['credit'] ) . '</small>' : '' ) . '</figcaption></figure></li>';
 }
 
-/** The whole "From the parish" section, or '' when there is nothing to show. */
+/**
+ * "From the parish" on the home page: six items, or '' when there is nothing to show.
+ *
+ * The page may sit in a page cache for days, so the server cannot choose the six. It prints the newest 24
+ * with the first six visible (what visitors without JavaScript see) and media.js swaps in this hour's six.
+ */
 function cclb_reach() {
-	$items = cclb_reach_items();
-	$rows  = array();
-	foreach ( $items as $i => $it ) {
-		$html = cclb_reach_item( $it, count( $rows ) + 1, count( $items ) );
+	$mode = cclb_parish( 'gallery_rotate' );
+	$pool = array_slice( cclb_pool(), 0, 'off' === $mode ? 6 : 24 );
+	$rows = array();
+	foreach ( $pool as $it ) {
+		$n    = count( $rows ) + 1;
+		$html = cclb_reach_item( $it, $n, count( $pool ), 'reach-cap-' . $n, $n > 6 );
 		if ( $html ) {
 			$rows[] = $html;
 		}
@@ -242,18 +260,98 @@ function cclb_reach() {
 	if ( ! $rows ) {
 		return '';
 	}
-	$n    = count( $rows );
-	$more = $n - 6;
+	$sizes = array_map( fn( $n ) => cclb_reach_sizes( $n, 6 ), range( 1, 6 ) );
 	ob_start();
 	?>
 <section class="band band--normal reach" id="gallery" data-tone="water" aria-labelledby="gallery-title">
   <?php echo cclb_edge(); // phpcs:ignore ?>
   <div class="wrap grid reach__head"><div><h2 class="h-xl" id="gallery-title" data-split>From the parish</h2><p>Photos and recordings from parish life, posted by the parish office.</p></div></div>
-  <ol class="wrap grid wl-reach" id="reach-list" role="list" data-count="<?php echo (int) $n; ?>"><?php echo implode( '', $rows ); // phpcs:ignore ?></ol>
-	<?php if ( $more > 0 ) : ?>
-  <div class="wrap reach__more"><button class="btn" type="button" data-reach-more aria-controls="reach-list">Show <?php echo (int) $more; ?> more <?php echo cclb_icon( 'arrow' ); // phpcs:ignore ?></button></div>
+  <ol class="wrap grid wl-reach" id="reach-list" role="list" data-lightbox-group<?php if ( count( $rows ) > 6 ) : ?> data-rotate="<?php echo 'day' === $mode ? 'day' : 'hour'; ?>" data-sizes="<?php echo esc_attr( wp_json_encode( $sizes ) ); ?>"<?php endif; ?>><?php echo implode( '', $rows ); // phpcs:ignore ?></ol>
+	<?php if ( get_page_by_path( 'photos' ) ) : ?>
+  <div class="wrap reach__more"><a class="btn" href="<?php echo esc_url( home_url( '/photos/' ) ); ?>" data-dest="Photos">See all photos <?php echo cclb_icon( 'arrow' ); // phpcs:ignore ?></a></div>
 	<?php endif; ?>
 </section>
 	<?php
 	return ob_get_clean();
+}
+
+/* ------------------------------------------------------- the Photos page */
+
+const CCLB_PHOTOS_PER_PAGE = 24;
+
+function cclb_photos_pages() {
+	return max( 1, (int) ceil( count( cclb_pool() ) / CCLB_PHOTOS_PER_PAGE ) );
+}
+
+/** The pool by album. The album with the newest item comes first; "harvest 2026" and "Harvest 2026" are one album. */
+function cclb_albums() {
+	$albums = array();
+	foreach ( cclb_pool() as $it ) {
+		$key = mb_strtolower( $it['album'] );
+		if ( ! isset( $albums[ $key ] ) ) {
+			$albums[ $key ] = array( 'title' => $it['album'] ? $it['album'] : 'From the parish', 'items' => array() );
+		}
+		$albums[ $key ]['items'][] = $it;
+	}
+	return array_values( $albums );
+}
+
+/**
+ * Browsers fetch lazy images up to 2,500 px ahead, which on this page is eight photos before the first scroll.
+ * So media.js starts them, 600 px ahead; without JavaScript the plain image in <noscript> is used.
+ */
+function cclb_defer_imgs( $html ) {
+	return preg_replace_callback( '/<img [^>]*>/', function ( $m ) {
+		return preg_replace( '/ (src|srcset)=/', ' data-$1=', $m[0] ) . '<noscript>' . $m[0] . '</noscript>';
+	}, $html );
+}
+
+/**
+ * One page of the Photos page: 24 items, each album a "reach". An album cut by the page break goes on in the
+ * next page; media.js joins the two when "Show more" is pressed. Without JavaScript the button is a plain link.
+ */
+function cclb_photos_list( $paged ) {
+	$from = ( $paged - 1 ) * CCLB_PHOTOS_PER_PAGE;
+	$to   = $from + CCLB_PHOTOS_PER_PAGE;
+	$left = count( cclb_pool() ) - $to;
+	$pos  = 0; // place in the whole list
+	$out  = array();
+	foreach ( cclb_albums() as $ai => $album ) {
+		$count  = count( $album['items'] );
+		$photos = 0;
+		$before = 0; // photos of this album on earlier pages
+		$rows   = '';
+		foreach ( $album['items'] as $i => $it ) {
+			$here = $pos >= $from && $pos < $to;
+			if ( 'photo' === $it['type'] ) {
+				$photos++;
+				$before += $pos < $from ? 1 : 0;
+			}
+			$rows .= $here ? cclb_defer_imgs( cclb_reach_item( $it, $i + 1, $count, 'photo-cap-' . ( $pos + 1 ) ) ) : '';
+			$pos++;
+		}
+		if ( ! $rows ) {
+			continue;
+		}
+		$videos = $count - $photos;
+		$what   = array_filter( array( $photos ? $photos . ( 1 === $photos ? ' photo' : ' photos' ) : '', $videos ? $videos . ( 1 === $videos ? ' video' : ' videos' ) : '' ) );
+		$air    = 0 === $ai % 2;
+		$out[]  = '<section class="band band--normal reach" data-album="' . (int) $ai . '" data-tone="' . ( $air ? 'air' : 'water' ) . '" aria-labelledby="album-' . (int) $ai . '">' . cclb_edge( $air )
+			. '<div class="wrap grid reach__head"><div><h2 class="h-l" id="album-' . (int) $ai . '">' . esc_html( $album['title'] ) . '</h2><p>' . esc_html( implode( ', ', $what ) ) . '</p></div></div>'
+			. '<ol class="wrap grid wl-reach" role="list" data-lightbox-group data-photos="' . (int) $photos . '" data-before="' . (int) $before . '">' . $rows . '</ol>'
+			. '%MORE%</section>';
+	}
+	if ( ! $out ) {
+		return '<section class="band band--normal" data-tone="air">' . cclb_edge( true ) . '<div class="wrap grid"><div class="section-head"><h2 class="h-l">Photos are on their way</h2><p>The parish office has not added any yet. Please come back soon.</p></div></div></section>';
+	}
+	$more = '';
+	if ( $left > 0 ) {
+		$n    = min( $left, CCLB_PHOTOS_PER_PAGE );
+		$more = '<div class="wrap reach__more" data-photos-more><a class="btn" href="' . esc_url( trailingslashit( get_permalink() ) . 'page/' . ( $paged + 1 ) . '/' ) . '" data-dest="Photos">Show ' . $n . ' more ' . cclb_icon( 'arrow' ) . '</a></div>';
+	} elseif ( $paged > 1 ) {
+		$more = '<div class="wrap reach__more" data-photos-first><a class="btn" href="' . esc_url( get_permalink() ) . '" data-dest="Photos">Back to the newest photos ' . cclb_icon( 'arrow' ) . '</a></div>';
+	}
+	$last         = count( $out ) - 1;
+	$out[ $last ] = str_replace( '%MORE%', $more, $out[ $last ] );
+	return str_replace( '%MORE%', '', implode( '', $out ) );
 }
