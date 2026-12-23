@@ -2,7 +2,7 @@
 /**
  * Plugin Name: CCLB Parish
  * Description: Parish Details screen for the Catholic Church of the Lord's Baptism: Mass times, contacts, monthly rites, giving accounts and gallery, plus the Join and Harvest forms with their saved entries. Works with the CCLB Waterline theme.
- * Version: 0.3.2
+ * Version: 0.3.3
  * Requires at least: 6.4
  * Requires PHP: 8.1
  * Author: Paul Nwokolo
@@ -20,6 +20,7 @@ define( 'CCLB_PARISH_FILE', __FILE__ );
 
 require_once __DIR__ . '/includes/forms.php';
 require_once __DIR__ . '/includes/entries.php';
+require_once __DIR__ . '/includes/hardening.php';
 
 add_action( 'admin_menu', function () {
 	add_menu_page( 'Parish Details', 'Parish Details', CCLB_PARISH_CAP, 'cclb-parish', 'cclb_parish_screen', 'dashicons-admin-home', 3 );
@@ -30,8 +31,8 @@ add_action( 'admin_enqueue_scripts', function ( $hook ) {
 		return;
 	}
 	wp_enqueue_media();
-	wp_enqueue_style( 'cclb-parish-admin', plugins_url( 'assets/admin.css', __FILE__ ), array(), '0.3.2' );
-	wp_enqueue_script( 'cclb-parish-admin', plugins_url( 'assets/admin.js', __FILE__ ), array(), '0.3.2', true );
+	wp_enqueue_style( 'cclb-parish-admin', plugins_url( 'assets/admin.css', __FILE__ ), array(), '0.3.3' );
+	wp_enqueue_script( 'cclb-parish-admin', plugins_url( 'assets/admin.js', __FILE__ ), array(), '0.3.3', true );
 } );
 
 /* ---------------------------------------------------------------- helpers */

@@ -58,6 +58,8 @@ function initReveals() {
     const state = { done: false };
     SplitText.create(el, {
       type: 'lines', mask: 'lines', autoSplit: true, linesClass: 'split-line',
+      // SplitText puts an aria-label on what it splits. Only headings may carry one; a blockquote may not.
+      aria: /^H[1-6]$/.test(el.tagName) ? 'auto' : 'none',
       onSplit(self) {
         gsap.set(el, { visibility: 'visible' });
         if (state.done) return;
