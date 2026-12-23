@@ -252,6 +252,10 @@ function cclb_handle_submit() {
 	if ( ! $form ) {
 		cclb_fail( 'Unknown form.' );
 	}
+	// Harvest season is off (Parish Details > Giving). Also catches a form left open, or a cached page.
+	if ( 'harvest' === $form && empty( cclb_p_current()['harvest_on'] ) ) {
+		wp_die( 'Harvest commitments have closed, so this one was not saved. Thank you for your generosity. To pay a pledge, use the harvest account on the <a href="' . esc_url( home_url( '/harvest/' ) ) . '">Harvest page</a>, or contact the parish office.', 'Harvest commitments have closed', array( 'response' => 403 ) );
+	}
 	// Bots: filled honeypot, bad or too-fast signature.
 	$ts = (int) ( $r['cclb_ts'] ?? 0 );
 	if ( ! empty( $r['cclb_website'] ) || ! hash_equals( wp_hash( $form . '|' . $ts ), (string) ( $r['cclb_sig'] ?? '' ) ) || time() - $ts < 3 ) {

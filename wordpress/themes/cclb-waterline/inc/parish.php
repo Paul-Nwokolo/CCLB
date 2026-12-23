@@ -112,6 +112,7 @@ function cclb_defaults() {
 				),
 			),
 		),
+		'harvest_on' => false, // Harvest season: menu, home page and new commitments
 		'gallery'   => array(), // items: array( 'id' => attachment id, 'image' => url, 'video' => YouTube address, 'alt' => text, 'credit' => text, 'focus' => '50% 50%' ), at most 12 shown
 		// Photo slots (attachment ids, so WordPress can build the sizes). All empty by default: the page is type only.
 		'media'     => array(
@@ -119,7 +120,6 @@ function cclb_defaults() {
 			'week'         => array( 'id' => 0, 'alt' => '', 'focus' => '' ),
 			'door_give'    => array( 'id' => 0, 'focus' => '' ),
 			'door_harvest' => array( 'id' => 0, 'focus' => '' ),
-			'door_join'    => array( 'id' => 0, 'focus' => '' ),
 			'visit'        => array( 'id' => 0, 'alt' => '', 'focus' => '' ),
 			'visit_video'  => array( 'url' => '', 'title' => '', 'caption' => '', 'credit' => '' ),
 		),
@@ -137,6 +137,11 @@ function cclb_parish( $key = null ) {
 		return $data;
 	}
 	return isset( $data[ $key ] ) ? $data[ $key ] : '';
+}
+
+/** Is it Harvest season? (Parish Details > Giving) */
+function cclb_harvest_on() {
+	return (bool) cclb_parish( 'harvest_on' );
 }
 
 /** Text safe for HTML with a non-breaking space before AM / PM, as the design sets times. */

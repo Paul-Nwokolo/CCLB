@@ -1,27 +1,36 @@
 <?php
 /** Harvest 2026: commitment form, harvest account, theme posters. Slug "harvest". */
 defined( 'ABSPATH' ) || exit;
-$p = cclb_parish();
+$p    = cclb_parish();
+$open = cclb_harvest_on();
+$acct = cclb_fund_account( 'harvest' );
 cclb_page(
 	"Harvest 2026 | Catholic Church of the Lord\u{2019}s Baptism, Lekki",
-	"Make your Commitment Sunday pledge for Harvest 2026, give to the harvest account, and see the theme posters. Catholic Church of the Lord\u{2019}s Baptism, Lekki.",
+	( $open ? "Make your Commitment Sunday pledge for Harvest 2026, give" : "Give" ) . " to the harvest account, and see the theme posters. Catholic Church of the Lord\u{2019}s Baptism, Lekki.",
 	array( 'current' => 'Harvest', 'native_scroll' => true )
 );
 get_header();
 $below = "<p class=\"lede\">Giving back from God\u{2019}s abundance. Be the strongest link for God.</p>"
-	. '<a class="btn btn--solid cta" href="#commit">Make your commitment ' . cclb_icon( 'arrow' ) . '</a>';
+	. ( $open ? '<a class="btn btn--solid cta" href="#commit">Make your commitment ' . cclb_icon( 'arrow' ) . '</a>' : '' )
+	. ( ! $open && $acct ? '<a class="btn btn--solid cta" href="#account">See the harvest account ' . cclb_icon( 'arrow' ) . '</a>' : '' );
 echo cclb_surface( 'inner', 'Commitment Sunday 2026', "Harvest of God\u{2019}s", 'Faithfulness', $below ); // phpcs:ignore
-$acct = cclb_fund_account( 'harvest' );
 ?>
 <section class="band band--normal" id="commit" data-tone="air" aria-labelledby="commit-title">
   <?php echo cclb_edge( true ); // phpcs:ignore ?>
   <div class="wrap grid">
+	<?php if ( $open ) : ?>
     <div class="section-head" style="grid-column:1/span 7;margin-bottom:2.5rem">
       <h2 class="h-l" id="commit-title" data-split>Make your commitment</h2>
       <p>Complete the form to make your Commitment Sunday pledge towards this year&rsquo;s Harvest of God&rsquo;s Faithfulness.</p>
     </div>
     <a class="skip-form" href="#account">Skip past the form</a>
     <?php echo cclb_render_form( 'harvest' ); // phpcs:ignore ?>
+	<?php else : ?>
+    <div class="section-head">
+      <h2 class="h-l" id="commit-title" data-split>Harvest commitments</h2>
+      <p>Harvest commitments have closed. Thank you. To pay a pledge, use the harvest account below or contact the parish office.</p>
+    </div>
+	<?php endif; ?>
   </div>
 </section>
 

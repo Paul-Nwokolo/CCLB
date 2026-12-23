@@ -2,14 +2,14 @@
 /** Shared markup: the waterline hero, the header, the menu and the footer. */
 defined( 'ABSPATH' ) || exit;
 
-/** Navigation: label => path. */
+/** Navigation: label => path. Harvest only in season. Join is left out on purpose: its link is given in person. */
 function cclb_nav() {
-	return array(
-		'Give'    => '/give/',
-		'Harvest' => '/harvest/',
-		'Join'    => '/join/',
-		'Visit'   => '/#visit',
-	);
+	$nav = array( 'Give' => '/give/' );
+	if ( cclb_harvest_on() ) {
+		$nav['Harvest'] = '/harvest/';
+	}
+	$nav['Visit'] = '/#visit';
+	return $nav;
 }
 
 function cclb_socials() {

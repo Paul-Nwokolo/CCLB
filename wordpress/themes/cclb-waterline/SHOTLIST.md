@@ -37,16 +37,15 @@ first. This list is what to take next, slot by slot, so the site shows the real 
 | 4 | week (alternative) | Portrait | The 6:30 AM weekday Mass from the back, in early light | Backs only |
 | 5 | **door_give** | Landscape | Hands placing an envelope in the offertory basket, close up | Hands only |
 | 6 | **door_harvest** | Landscape | Harvest Sunday offerings in front of the altar: produce, yams, baskets | None, or hands |
-| 7 | **door_join** | Landscape | The welcome desk with the register and a pen, or a new family's hands filling in the form | Hands only |
-| 8 | **visit** | Landscape | **The gate from the road**, as a first-time visitor will see it: the sign, the entrance, enough of the street to recognise it. Then the door people actually use on Sunday | None |
-| 9 | visit (second) | Landscape | Where to park, and the walk from the car park to the door | None |
-| 10 | gallery | Any | The choir from the side or from behind, singing | Permission from choir members |
-| 11 | gallery | Any | Each society at its meeting (CWO, CMO, CYON, St Vincent de Paul…): a group photo, everyone facing the camera, **with permission forms signed** | Permission from everyone |
-| 12 | gallery | Any | Eucharistic adoration on the last Friday: the monstrance, the candles | None |
-| 13 | gallery | Any | Details: the crest, rosaries in hands, the Paschal candle, the font with water in it | None |
-| 14 | gallery | Any | The building in morning light from the front, straight on, without scaffolding or vehicles | None |
-| 15 | gallery | Any | Communion to the sick and aged (first Friday): the pyx and stole, the priest's hands | Hands only, never the sick person without their permission |
-| 16 | gallery (video) | YouTube | Keep uploading the Sunday homily to the parish channel; the office can add it with its YouTube address | n/a |
+| 7 | **visit** | Landscape | **The gate from the road**, as a first-time visitor will see it: the sign, the entrance, enough of the street to recognise it. Then the door people actually use on Sunday | None |
+| 8 | visit (second) | Landscape | Where to park, and the walk from the car park to the door | None |
+| 9 | gallery | Any | The choir from the side or from behind, singing | Permission from choir members |
+| 10 | gallery | Any | Each society at its meeting (CWO, CMO, CYON, St Vincent de Paul…): a group photo, everyone facing the camera, **with permission forms signed** | Permission from everyone |
+| 11 | gallery | Any | Eucharistic adoration on the last Friday: the monstrance, the candles | None |
+| 12 | gallery | Any | Details: the crest, rosaries in hands, the Paschal candle, the font with water in it | None |
+| 13 | gallery | Any | The building in morning light from the front, straight on, without scaffolding or vehicles | None |
+| 14 | gallery | Any | Communion to the sick and aged (first Friday): the pyx and stole, the priest's hands | Hands only, never the sick person without their permission |
+| 15 | gallery (video) | YouTube | Keep uploading the Sunday homily to the parish channel; the office can add it with its YouTube address | n/a |
 
 ## Which photos already on the website can be used
 

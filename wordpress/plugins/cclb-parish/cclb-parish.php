@@ -2,7 +2,7 @@
 /**
  * Plugin Name: CCLB Parish
  * Description: Parish Details screen for the Catholic Church of the Lord's Baptism: Mass times, contacts, monthly rites, giving accounts and gallery, plus the Join and Harvest forms with their saved entries. Works with the CCLB Waterline theme.
- * Version: 0.3.3
+ * Version: 0.3.4
  * Requires at least: 6.4
  * Requires PHP: 8.1
  * Author: Paul Nwokolo
@@ -31,8 +31,8 @@ add_action( 'admin_enqueue_scripts', function ( $hook ) {
 		return;
 	}
 	wp_enqueue_media();
-	wp_enqueue_style( 'cclb-parish-admin', plugins_url( 'assets/admin.css', __FILE__ ), array(), '0.3.3' );
-	wp_enqueue_script( 'cclb-parish-admin', plugins_url( 'assets/admin.js', __FILE__ ), array(), '0.3.3', true );
+	wp_enqueue_style( 'cclb-parish-admin', plugins_url( 'assets/admin.css', __FILE__ ), array(), '0.3.4' );
+	wp_enqueue_script( 'cclb-parish-admin', plugins_url( 'assets/admin.js', __FILE__ ), array(), '0.3.4', true );
 } );
 
 /* ---------------------------------------------------------------- helpers */
@@ -182,7 +182,7 @@ function cclb_parish_screen() {
 	}
 	?></p>
 	<?php
-	foreach ( (array) $msgs as $m ) {
+	foreach ( $msgs ? (array) $msgs : array() as $m ) {
 		echo '<div class="notice notice-' . esc_attr( $m[0] ) . '"><p>' . esc_html( $m[1] ) . '</p></div>';
 	}
 	?>
@@ -233,6 +233,8 @@ function cclb_parish_screen() {
 	cclb_p_field( 'giving_default', 'Fund shown first (its short code)', $d['giving']['default_fund'], array( 'help' => 'During harvest: harvest. After harvest: offertory.' ) );
 	?>
     </div>
+    <p><label><input type="checkbox" name="harvest_on" value="1" aria-describedby="harvest-on-help"<?php checked( ! empty( $d['harvest_on'] ) ); ?>> <strong>Harvest season is on</strong></label></p>
+    <p class="description" id="harvest-on-help">On: Harvest shows in the menu and on the home page, and the Harvest page takes commitments. Off: the Harvest page still works by its link (QR codes, pledges) but takes no new commitments.</p>
     <div data-repeater>
       <div data-rows><?php foreach ( $d['giving']['funds'] as $i => $f ) { cclb_p_fund_block( $i, $f ); } ?></div>
       <template data-template><?php cclb_p_fund_block( '__i__', array( 'accounts' => array() ) ); ?></template>
@@ -247,8 +249,7 @@ function cclb_parish_screen() {
 	cclb_p_media_card( 'hero', 'Top of the home page', 'Wide landscape, at least 1920 × 1280. Keep the subject in the middle third. No close-ups of faces and no crowds. Shown under the water, tinted blue.', $m['hero'] ?? array() );
 	cclb_p_media_card( 'week', 'Beside the parish week', 'Upright (4:5), at least 960 × 1200. The altar or the sanctuary works well.', $m['week'] ?? array(), true );
 	cclb_p_media_card( 'door_give', '"Give" row', 'Landscape (3:2), at least 720 × 480. Shown only on laptops, on hover.', $m['door_give'] ?? array() );
-	cclb_p_media_card( 'door_harvest', '"Harvest" row', 'Landscape (3:2), at least 720 × 480.', $m['door_harvest'] ?? array() );
-	cclb_p_media_card( 'door_join', '"Join" row', 'Landscape (3:2), at least 720 × 480.', $m['door_join'] ?? array() );
+	cclb_p_media_card( 'door_harvest', '"Harvest" row', 'Landscape (3:2), at least 720 × 480. Shown only while Harvest season is on.', $m['door_harvest'] ?? array() );
 	cclb_p_media_card( 'visit', 'Under "Visit"', 'Landscape (3:2), at least 1600 × 1067. What a first-time visitor will see, such as the gate or the building.', $m['visit'] ?? array(), true );
 	$v = $m['visit_video'] ?? array();
 	?>
@@ -398,7 +399,6 @@ function cclb_p_save_media( $r, $old, &$errors ) {
 		'week'         => array( 'Photo beside the parish week', true, 80, 'cclb-800' ),
 		'door_give'    => array( '"Give" row photo', false, 40, 'cclb-480' ),
 		'door_harvest' => array( '"Harvest" row photo', false, 40, 'cclb-480' ),
-		'door_join'    => array( '"Join" row photo', false, 40, 'cclb-480' ),
 		'visit'        => array( 'Photo under Visit', true, 80, 'cclb-800' ),
 	);
 	foreach ( $slots as $key => $def ) {
@@ -550,6 +550,8 @@ add_action( 'admin_post_cclb_parish_save', function () {
 	} else {
 		$errors[] = 'No valid funds were found, so the Giving section was left as it was.';
 	}
+
+	$new['harvest_on'] = ! empty( $r['harvest_on'] );
 
 	$new['media']   = cclb_p_save_media( $r, $old, $errors );
 	$new['gallery'] = cclb_p_save_gallery( $r, $errors );

@@ -4,7 +4,7 @@
  */
 defined( 'ABSPATH' ) || exit;
 
-define( 'CCLB_VERSION', '0.4.1' );
+define( 'CCLB_VERSION', '0.4.2' );
 
 require_once get_template_directory() . '/inc/icons.php';
 require_once get_template_directory() . '/inc/parish.php';
@@ -168,6 +168,15 @@ add_action( 'wp_head', function () {
 	);
 	echo '<script type="application/ld+json">' . wp_json_encode( $ld, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_HEX_TAG ) . '</script>' . "\n";
 }, 6 );
+
+/* The Join link is given in person to newcomers: keep the page out of wp-sitemap (it is also noindex, see page-join.php). */
+add_filter( 'wp_sitemaps_posts_query_args', function ( $args, $post_type ) {
+	$join = 'page' === $post_type ? get_page_by_path( 'join' ) : null;
+	if ( $join ) {
+		$args['post__not_in'] = array_merge( $args['post__not_in'] ?? array(), array( $join->ID ) );
+	}
+	return $args;
+}, 10, 2 );
 
 /* The design runs its own page transitions and hover prefetch; WordPress's speculation rules would duplicate them. */
 add_filter( 'wp_speculation_rules_configuration', '__return_null' );

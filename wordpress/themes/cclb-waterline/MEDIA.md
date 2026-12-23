@@ -22,9 +22,8 @@ Every slot is optional. When a slot is empty, that part of the page looks exactl
 |---|---|---|---|---|---|---|
 | `hero` | Home, under the waterline, behind "Where / Next Mass" | A wide strip just under the surface: about 4:1 on a laptop, about 1:1 on a phone. Tinted river blue | **1920 × 1280** (3:2 landscape). Keep the subject in the middle third, top to bottom | None (decorative, `alt=""`) | Backs or far away only. No crowd shots (too heavy, see budget) | Hero is type only, as today |
 | `week` | Home, "The parish week", under the heading (after the timetable on tablets and phones) | **4:5 portrait** | **960 × 1200** | Required. Say what and where, e.g. "The altar in green for Ordinary Time, under the crucifix" | No faces needed: the altar, the sanctuary, an empty church before Mass | Timetable only |
-| `door_give` | Home, "Three ways in", Give row. Rises with the water on hover (laptops only) | **3:2 landscape**, small | **720 × 480** | None (decorative; the row's text is the link) | Hands only (offertory, envelopes) | Row as today |
-| `door_harvest` | Harvest row, same | **3:2** | **720 × 480** | None | Produce, the altar on Harvest Sunday | Row as today |
-| `door_join` | Join row, same | **3:2** | **720 × 480** | None | The welcome desk, the gate, the register | Row as today |
+| `door_give` | Home, doors ("Give to the parish" / "Ways in"), Give row. Rises with the water on hover (laptops only) | **3:2 landscape**, small | **720 × 480** | None (decorative; the row's text is the link) | Hands only (offertory, envelopes) | Row as today |
+| `door_harvest` | Harvest row, same. Shown only while Harvest season is on | **3:2** | **720 × 480** | None | Produce, the altar on Harvest Sunday | Row as today |
 | `visit` | Home, "Visit", under the address | **3:2 landscape** | **1600 × 1067** | Required. What a first-time visitor will see, e.g. "The parish gate on Osapa London road" | Not needed | Address and contacts only, as today |
 | `visit_video` | Home, "Visit", beside the photo | **16:9** (YouTube) | A YouTube address | Title + one-line caption + credit (required if the video is not the parish's own) | n/a | Not shown |
 | `gallery` (existing repeater) | Home, "From the parish" | Each photo keeps **its own shape**, trimmed to a range set by its position (below) | **1600 px on the long side** (1200 accepted) | Required. It is also the visible caption, 160 characters at most | Only with the permission of everyone recognisable; children only with written guardian consent | Section hidden |
@@ -63,7 +62,6 @@ so WordPress can build `srcset` and report width, height and file size.
 	'week'         => array( 'id' => 0, 'alt' => '', 'focus' => '' ),
 	'door_give'    => array( 'id' => 0, 'focus' => '' ),
 	'door_harvest' => array( 'id' => 0, 'focus' => '' ),
-	'door_join'    => array( 'id' => 0, 'focus' => '' ),
 	'visit'        => array( 'id' => 0, 'alt' => '', 'focus' => '' ),
 	'visit_video'  => array( 'url' => '', 'title' => '', 'caption' => '', 'credit' => '' ),
 ),

@@ -5,7 +5,7 @@ $p    = cclb_parish();
 $sun  = cclb_sunday_mass();
 cclb_page(
 	$p['name'] . ' | Osapa, Lekki',
-	'A Catholic parish in Osapa London, Lekki, Lagos.' . ( $sun ? ' Sunday Mass at ' . $sun . ',' : '' ) . ' weekday Masses, confession, giving, Harvest 2026 and parish registration.',
+	'A Catholic parish in Osapa London, Lekki, Lagos.' . ( $sun ? ' Sunday Mass at ' . $sun . ',' : '' ) . ' weekday Masses, confession' . ( cclb_harvest_on() ? ', giving and Harvest 2026.' : ' and giving.' ),
 	array( 'current' => 'Home' )
 );
 get_header();
@@ -35,19 +35,21 @@ $week_photo = cclb_still_frame( 'week', array( 'class' => 'week__photo', 'sizes'
   </div>
 </section>
 
+<?php
+$doors = array(
+	array( '/give/', 'Give', 'Offertory, tithe, projects, harvest and societies', 'Every parish account in one place, with one tap to copy the number.', 'door_give' ),
+);
+if ( cclb_harvest_on() ) {
+	$doors[] = array( '/harvest/', 'Harvest', "Harvest of God\u{2019}s Faithfulness, 2026", "Make your Commitment Sunday pledge and see this year\u{2019}s theme.", 'door_harvest' );
+}
+?>
 <section class="band band--tight" data-tone="air" aria-labelledby="doors-title">
   <?php echo cclb_edge(); // phpcs:ignore ?>
   <div class="wrap grid">
-    <div class="doors__head"><h2 class="h-l" id="doors-title" data-split>Three ways in</h2></div>
+    <div class="doors__head"><h2 class="h-l" id="doors-title" data-split><?php echo 1 === count( $doors ) ? 'Give to the parish' : 'Ways in'; ?></h2></div>
     <ul class="doors__list" role="list"><?php
-	$doors = array(
-		array( '/give/', 'Give', 'Offertory, tithe, projects, harvest and societies', 'Every parish account in one place, with one tap to copy the number.' ),
-		array( '/harvest/', 'Harvest', "Harvest of God\u{2019}s Faithfulness, 2026", "Make your Commitment Sunday pledge and see this year\u{2019}s theme." ),
-		array( '/join/', 'Join', 'Register your household', 'Add your family to the parish register so we can welcome and serve you.' ),
-	);
-	$door_slot = array( 'Give' => 'door_give', 'Harvest' => 'door_harvest', 'Join' => 'door_join' );
 	foreach ( $doors as $door ) {
-		$dm = cclb_door_media( $door_slot[ $door[1] ] );
+		$dm = cclb_door_media( $door[4] );
 		echo '<li><a class="door' . ( $dm ? ' door--media' : '' ) . '" href="' . esc_url( home_url( $door[0] ) ) . '" data-dest="' . esc_attr( $door[1] ) . '"><span class="door__name">' . esc_html( $door[1] ) . '</span><span class="door__what"><strong>' . esc_html( $door[2] ) . '</strong><span>' . esc_html( $door[3] ) . '</span></span>' . $dm . '<span class="door__go" aria-hidden="true">' . cclb_icon( 'arrow_ur' ) . '</span></a></li>'; // phpcs:ignore
 	}
 	?></ul>

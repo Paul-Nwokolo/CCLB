@@ -448,6 +448,7 @@ html.header-away .site-header { translate: 0 -105%; }
 .door:focus-visible .door__what span { color: var(--water-muted); }
 .door:active { color: var(--water-ink); }
 @media (max-width: 767px) {
+  .doors__head { grid-column: 1 / -1; }
   .door { grid-template-columns: 1fr auto; row-gap: 0.6rem; }
   .door__name { grid-column: 1; font-size: clamp(2.6rem, 13vw, 3.4rem); }
   .door__go { grid-column: 2; grid-row: 1; width: 3rem; height: 3rem; }

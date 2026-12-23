@@ -5,7 +5,7 @@ $p = cclb_parish();
 cclb_page(
 	"Join the parish register | " . $p['name'],
 	"Register your household with the Catholic Church of the Lord\u{2019}s Baptism, Osapa, Lekki, so the parish can welcome you and keep in touch.",
-	array( 'current' => 'Join', 'native_scroll' => true )
+	array( 'current' => 'Join', 'native_scroll' => true, 'noindex' => true ) // unlisted: the link is given in person
 );
 get_header();
 $below = '<p class="lede">Add your household to our parish register so we can welcome you, keep in touch, and serve your family well.</p>'
