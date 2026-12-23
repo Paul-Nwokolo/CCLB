@@ -3,20 +3,62 @@
 
 [[redirects]]
   from = "https://give.cclbparish.com/*"
-  to = "https://cclbparish.com/give/:splat"
-  status = 301
+  to = "https://cclblekki.com/give/"
+  status = 302
   force = true
 
 [[redirects]]
   from = "https://harvest.cclbparish.com/*"
-  to = "https://cclbparish.com/harvest/:splat"
-  status = 301
+  to = "https://cclblekki.com/harvest/"
+  status = 302
   force = true
 
 [[redirects]]
   from = "https://join.cclbparish.com/*"
-  to = "https://cclbparish.com/join/:splat"
-  status = 301
+  to = "https://cclblekki.com/join/"
+  status = 302
+  force = true
+
+[[redirects]]
+  from = "/give"
+  to = "https://cclblekki.com/give/"
+  status = 302
+  force = true
+
+[[redirects]]
+  from = "/give/*"
+  to = "https://cclblekki.com/give/"
+  status = 302
+  force = true
+
+[[redirects]]
+  from = "/harvest"
+  to = "https://cclblekki.com/harvest/"
+  status = 302
+  force = true
+
+[[redirects]]
+  from = "/harvest/*"
+  to = "https://cclblekki.com/harvest/"
+  status = 302
+  force = true
+
+[[redirects]]
+  from = "/join"
+  to = "https://cclblekki.com/join/"
+  status = 302
+  force = true
+
+[[redirects]]
+  from = "/join/*"
+  to = "https://cclblekki.com/join/"
+  status = 302
+  force = true
+
+[[redirects]]
+  from = "/*"
+  to = "https://cclblekki.com/"
+  status = 302
   force = true
 
 [[headers]]
