@@ -66,3 +66,7 @@ tmp/
 .shots/
 .shots-*/
 test-results/
+
+# --- Local only: built WordPress zips, and old one-off scripts and notes ---
+releases/
+_archive/
