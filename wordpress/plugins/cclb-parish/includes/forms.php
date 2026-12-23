@@ -120,6 +120,12 @@ function cclb_f_guard( $form ) {
 function cclb_form( $form ) {
 	$sent = isset( $_GET['cclb_sent'] ) && $form === $_GET['cclb_sent']; // phpcs:ignore WordPress.Security.NonceVerification
 	if ( $sent ) {
+		// The thank-you view must never be stored by a page cache (LiteSpeed, WP Super Cache, etc.).
+		if ( ! defined( 'DONOTCACHEPAGE' ) ) {
+			define( 'DONOTCACHEPAGE', true );
+		}
+		do_action( 'litespeed_control_set_nocache', 'cclb form thank-you' );
+		nocache_headers();
 		$msg = 'join' === $form
 			? 'Thank you. Your registration has been received. The parish office will be in touch, and if you asked to join a Small Christian Community, you will be added to its WhatsApp group.'
 			: 'Thank you. Your commitment has been received. May God bless your generosity.';
@@ -333,7 +339,12 @@ function cclb_handle_submit() {
 
 	// Notify the parish. No personal details in the email, only a link to the entry.
 	$to = function_exists( 'cclb_parish' ) ? cclb_parish( 'email' ) : get_option( 'admin_email' );
-	wp_mail( $to ?: get_option( 'admin_email' ), ( 'join' === $form ? 'New parish registration' : 'New harvest commitment' ), "A new entry was received on the website.\nOpen it here (login required): " . admin_url( 'admin.php?page=cclb-entries&entry=' . $id ) . "\n" );
+	// The entry is already saved. A mail problem (a mail plugin, the host) must never turn into an error page for the parishioner.
+	try {
+		wp_mail( $to ?: get_option( 'admin_email' ), ( 'join' === $form ? 'New parish registration' : 'New harvest commitment' ), "A new entry was received on the website.\nOpen it here (login required): " . admin_url( 'admin.php?page=cclb-entries&entry=' . $id ) . "\n" );
+	} catch ( \Throwable $e ) {
+		error_log( 'CCLB Parish: notification email failed: ' . $e->getMessage() ); // phpcs:ignore
+	}
 
 	wp_safe_redirect( add_query_arg( 'cclb_sent', $form, wp_get_referer() ?: home_url( '/' ) ) . '#form-top' );
 	exit;

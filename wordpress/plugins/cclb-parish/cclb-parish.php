@@ -2,7 +2,7 @@
 /**
  * Plugin Name: CCLB Parish
  * Description: Parish Details screen for the Catholic Church of the Lord's Baptism: Mass times, contacts, monthly rites, giving accounts and gallery, plus the Join and Harvest forms with their saved entries. Works with the CCLB Waterline theme.
- * Version: 0.2.0
+ * Version: 0.3.2
  * Requires at least: 6.4
  * Requires PHP: 8.1
  * Author: Paul Nwokolo
@@ -30,8 +30,8 @@ add_action( 'admin_enqueue_scripts', function ( $hook ) {
 		return;
 	}
 	wp_enqueue_media();
-	wp_enqueue_style( 'cclb-parish-admin', plugins_url( 'assets/admin.css', __FILE__ ), array(), '0.2.0' );
-	wp_enqueue_script( 'cclb-parish-admin', plugins_url( 'assets/admin.js', __FILE__ ), array(), '0.2.0', true );
+	wp_enqueue_style( 'cclb-parish-admin', plugins_url( 'assets/admin.css', __FILE__ ), array(), '0.3.2' );
+	wp_enqueue_script( 'cclb-parish-admin', plugins_url( 'assets/admin.js', __FILE__ ), array(), '0.3.2', true );
 } );
 
 /* ---------------------------------------------------------------- helpers */
@@ -78,12 +78,61 @@ function cclb_p_pair_row( $prefix, $i, $r ) {
 	echo '<button type="button" class="button-link-delete" data-remove>Remove</button></div>';
 }
 
+/** Where a photo is kept in view when its shape trims it. */
+function cclb_p_focus_options() {
+	return array(
+		''          => 'Centre',
+		'50% 20%'   => 'Keep the top',
+		'50% 80%'   => 'Keep the bottom',
+		'25% 50%'   => 'Keep the left',
+		'75% 50%'   => 'Keep the right',
+	);
+}
+
+function cclb_p_focus_select( $name, $value ) {
+	$opts = cclb_p_focus_options();
+	$out  = '<select name="' . esc_attr( $name ) . '" aria-label="Keep in view">';
+	if ( '' !== $value && ! isset( $opts[ $value ] ) ) {
+		$opts[ $value ] = 'Custom (' . $value . ')';
+	}
+	foreach ( $opts as $k => $l ) {
+		$out .= '<option value="' . esc_attr( $k ) . '"' . selected( $value, $k, false ) . '>' . esc_html( $l ) . '</option>';
+	}
+	return $out . '</select>';
+}
+
+function cclb_p_thumb_html( $id ) {
+	$u = $id ? wp_get_attachment_image_url( (int) $id, 'thumbnail' ) : '';
+	return '<div class="cclb-thumb" data-thumb>' . ( $u ? '<img src="' . esc_url( $u ) . '" alt="">' : '<span>No photo</span>' ) . '</div>';
+}
+
+/** One photo slot: a card with a picker, an optional description and a focus choice. */
+function cclb_p_media_card( $slot, $label, $help, $d, $alt = false ) {
+	$n = "media[$slot]";
+	echo '<div class="cclb-slot">';
+	echo cclb_p_thumb_html( $d['id'] ?? 0 ); // phpcs:ignore
+	echo '<div class="cclb-slot__body"><strong>' . esc_html( $label ) . '</strong><p class="description">' . esc_html( $help ) . '</p>';
+	echo '<input type="hidden" name="' . esc_attr( "{$n}[id]" ) . '" value="' . (int) ( $d['id'] ?? 0 ) . '" data-id>';
+	echo '<p><button type="button" class="button" data-pick-id>Choose photo</button> <button type="button" class="button-link-delete" data-clear-id>Remove</button></p>';
+	if ( $alt ) {
+		echo '<input type="text" name="' . esc_attr( "{$n}[alt]" ) . '" value="' . esc_attr( $d['alt'] ?? '' ) . '" placeholder="Describe what it shows (required)" aria-label="Description of ' . esc_attr( $label ) . '" maxlength="160">';
+	}
+	echo '<p class="cclb-focus"><label>If the photo has to be trimmed: ' . cclb_p_focus_select( "{$n}[focus]", $d['focus'] ?? '' ) . '</label></p>'; // phpcs:ignore
+	echo '</div></div>';
+}
+
 function cclb_p_gallery_row( $prefix, $i, $g ) {
+	$f = $g['focus'] ?? '';
 	echo '<div class="cclb-row cclb-row--gallery" data-row>';
-	echo '<input type="url" name="' . esc_attr( "{$prefix}[$i][image]" ) . '" value="' . esc_attr( $g['image'] ?? '' ) . '" placeholder="Photo address" aria-label="Photo address" data-image>';
-	echo '<button type="button" class="button" data-pick>Choose photo</button>';
-	echo '<input type="url" name="' . esc_attr( "{$prefix}[$i][video]" ) . '" value="' . esc_attr( $g['video'] ?? '' ) . '" placeholder="or a YouTube embed address" aria-label="YouTube embed address">';
-	echo '<input type="text" name="' . esc_attr( "{$prefix}[$i][alt]" ) . '" value="' . esc_attr( $g['alt'] ?? '' ) . '" placeholder="Describe what it shows" aria-label="Description">';
+	echo cclb_p_thumb_html( $g['id'] ?? 0 ); // phpcs:ignore
+	echo '<div class="cclb-gcol">';
+	echo '<input type="hidden" name="' . esc_attr( "{$prefix}[$i][id]" ) . '" value="' . (int) ( $g['id'] ?? 0 ) . '" data-id>';
+	echo '<input type="hidden" name="' . esc_attr( "{$prefix}[$i][image]" ) . '" value="' . esc_attr( $g['image'] ?? '' ) . '" data-image>';
+	echo '<p><button type="button" class="button" data-pick-id>Choose photo</button> <span class="description">or a video:</span> ';
+	echo '<input type="url" name="' . esc_attr( "{$prefix}[$i][video]" ) . '" value="' . esc_attr( $g['video'] ?? '' ) . '" placeholder="YouTube address" aria-label="YouTube address"></p>';
+	echo '<p><input type="text" name="' . esc_attr( "{$prefix}[$i][alt]" ) . '" value="' . esc_attr( $g['alt'] ?? '' ) . '" placeholder="Describe what it shows. This is the caption (required)" aria-label="Description" maxlength="160"></p>';
+	echo '<p><input type="text" name="' . esc_attr( "{$prefix}[$i][credit]" ) . '" value="' . esc_attr( $g['credit'] ?? '' ) . '" placeholder="Credit (optional), e.g. Photo: Name" aria-label="Credit" maxlength="80"> ' . cclb_p_focus_select( "{$prefix}[$i][focus]", $f ) . '</p>'; // phpcs:ignore
+	echo '</div>';
 	echo '<button type="button" class="button-link-delete" data-remove>Remove</button></div>';
 }
 
@@ -189,8 +238,33 @@ function cclb_parish_screen() {
       <button type="button" class="button" data-add>Add a fund</button>
     </div>
 
-    <h2>Photos and videos</h2>
-    <p class="description">Shown in "From the parish" on the home page. The section stays hidden while this list is empty. Use real parish photos.</p>
+    <h2>Photos on the home page</h2>
+    <p class="description">Every photo is optional. An empty slot leaves that part of the page as plain type. Use real parish photos only, and only with the permission of everyone who can be recognised (children need a parent's or guardian's written consent). Photos should be at least the size shown; the website builds the smaller versions and the page loads those, not the original. If a photo is trimmed, "Keep" chooses which part stays.</p>
+    <div class="cclb-slots">
+	<?php
+	$m = (array) $d['media'];
+	cclb_p_media_card( 'hero', 'Top of the home page', 'Wide landscape, at least 1920 × 1280. Keep the subject in the middle third. No close-ups of faces and no crowds. Shown under the water, tinted blue.', $m['hero'] ?? array() );
+	cclb_p_media_card( 'week', 'Beside the parish week', 'Upright (4:5), at least 960 × 1200. The altar or the sanctuary works well.', $m['week'] ?? array(), true );
+	cclb_p_media_card( 'door_give', '"Give" row', 'Landscape (3:2), at least 720 × 480. Shown only on laptops, on hover.', $m['door_give'] ?? array() );
+	cclb_p_media_card( 'door_harvest', '"Harvest" row', 'Landscape (3:2), at least 720 × 480.', $m['door_harvest'] ?? array() );
+	cclb_p_media_card( 'door_join', '"Join" row', 'Landscape (3:2), at least 720 × 480.', $m['door_join'] ?? array() );
+	cclb_p_media_card( 'visit', 'Under "Visit"', 'Landscape (3:2), at least 1600 × 1067. What a first-time visitor will see, such as the gate or the building.', $m['visit'] ?? array(), true );
+	$v = $m['visit_video'] ?? array();
+	?>
+    </div>
+
+    <h3>Video under "Visit" (optional)</h3>
+    <div class="cclb-grid">
+	<?php
+	cclb_p_field( 'media[visit_video][url]', 'YouTube address', $v['url'] ?? '', array( 'type' => 'url', 'wide' => true, 'help' => 'Any YouTube address works (watch, share or embed). Nothing from YouTube loads until a visitor presses Play.' ) );
+	cclb_p_field( 'media[visit_video][title]', 'Title', $v['title'] ?? '' );
+	cclb_p_field( 'media[visit_video][credit]', 'Credit', $v['credit'] ?? '', array( 'help' => 'Required if the video is not the parish\'s own, e.g. Ascension Presents.' ) );
+	cclb_p_field( 'media[visit_video][caption]', 'One-line caption', $v['caption'] ?? '', array( 'wide' => true ) );
+	?>
+    </div>
+
+    <h2>From the parish: photos and videos</h2>
+    <p class="description">Shown in "From the parish" on the home page, newest first. At most 12 are shown (6 at once, the rest behind "Show more"). The section stays hidden while this list is empty. Each photo needs a description, which is also its caption.</p>
     <div data-repeater>
       <div class="cclb-rows" data-rows><?php foreach ( (array) $d['gallery'] as $i => $g ) { cclb_p_gallery_row( 'gallery', $i, $g ); } ?></div>
       <template data-template><?php cclb_p_gallery_row( 'gallery', '__i__', array() ); ?></template>
@@ -246,6 +320,155 @@ function cclb_p_parse_lines( $raw, $cols, &$errors, $fund ) {
 		$rows[]         = $c;
 	}
 	return $rows;
+}
+
+/** A page cache would keep showing the old details after a save. LiteSpeed Cache listens for this action; other caches ignore it. */
+function cclb_p_purge_cache() {
+	do_action( 'litespeed_purge_all' );
+}
+
+/** The YouTube address as a plain embed address, or '' (with a message) if it is not a YouTube address. */
+function cclb_p_youtube( $raw, &$errors ) {
+	$raw = trim( esc_url_raw( wp_unslash( (string) $raw ) ) );
+	if ( '' === $raw ) {
+		return '';
+	}
+	$id = function_exists( 'cclb_yt_id' ) ? cclb_yt_id( $raw ) : '';
+	if ( '' === $id ) {
+		$errors[] = 'Video address not saved (use a YouTube address, e.g. https://www.youtube.com/watch?v=ID): ' . $raw;
+		return '';
+	}
+	return 'https://www.youtube.com/embed/' . $id;
+}
+
+function cclb_p_focus_clean( $v ) {
+	$v = trim( wp_unslash( (string) $v ) );
+	return preg_match( '/^\d{1,3}% \d{1,3}%$/', $v ) ? ( '50% 50%' === $v ? '' : $v ) : '';
+}
+
+function cclb_p_image_id( $v ) {
+	$id = (int) $v;
+	return ( $id > 0 && wp_attachment_is_image( $id ) ) ? $id : 0;
+}
+
+/**
+ * Photos chosen before the theme existed have no cclb-* sizes. Build them for this one photo,
+ * so the page never has to send the original. Cheap when the sizes already exist.
+ */
+function cclb_p_ensure_sizes( $id, $hero = false ) {
+	$meta = wp_get_attachment_metadata( $id );
+	if ( ! is_array( $meta ) || empty( $meta['width'] ) ) {
+		return;
+	}
+	$missing = ( (int) $meta['width'] > 800 && empty( $meta['sizes']['cclb-800'] ) )
+		|| ( $hero && (int) $meta['width'] >= 900 && (int) ( $meta['height'] ?? 0 ) >= 1350 && empty( $meta['sizes']['cclb-hero-tall'] ) );
+	if ( ! $missing ) {
+		return;
+	}
+	$file = get_attached_file( $id );
+	if ( ! $file || ! file_exists( $file ) ) {
+		return;
+	}
+	require_once ABSPATH . 'wp-admin/includes/image.php';
+	if ( function_exists( 'set_time_limit' ) ) {
+		@set_time_limit( 120 ); // phpcs:ignore
+	}
+	$new = wp_generate_attachment_metadata( $id, $file );
+	if ( is_array( $new ) && ! empty( $new ) ) {
+		wp_update_attachment_metadata( $id, $new );
+	}
+}
+
+/** Warn when the file a visitor will download is heavier than the budget. */
+function cclb_p_weight_check( $id, $size, $limit_kb, $label, &$errors ) {
+	$meta = wp_get_attachment_metadata( $id );
+	$kb   = isset( $meta['sizes'][ $size ]['filesize'] ) ? round( $meta['sizes'][ $size ]['filesize'] / 1024 ) : 0;
+	if ( $kb > $limit_kb ) {
+		$errors[] = $label . ' is saved, but its file is ' . $kb . ' KB and visitors on mobile data will wait for it. Aim for under ' . $limit_kb . ' KB: pick a simpler photo, or a tighter crop.';
+	}
+}
+
+function cclb_p_save_media( $r, $old, &$errors ) {
+	$prev  = (array) ( $old['media'] ?? array() );
+	$in    = (array) ( $r['media'] ?? array() );
+	$out   = array();
+	$slots = array(
+		'hero'         => array( 'Top of the home page', false, 120, 'cclb-1280' ),
+		'week'         => array( 'Photo beside the parish week', true, 80, 'cclb-800' ),
+		'door_give'    => array( '"Give" row photo', false, 40, 'cclb-480' ),
+		'door_harvest' => array( '"Harvest" row photo', false, 40, 'cclb-480' ),
+		'door_join'    => array( '"Join" row photo', false, 40, 'cclb-480' ),
+		'visit'        => array( 'Photo under Visit', true, 80, 'cclb-800' ),
+	);
+	foreach ( $slots as $key => $def ) {
+		$row = (array) ( $in[ $key ] ?? array() );
+		$id  = cclb_p_image_id( $row['id'] ?? 0 );
+		$alt = $def[1] ? cclb_p_text( $row['alt'] ?? '', 160 ) : '';
+		if ( $id && $def[1] && '' === $alt ) {
+			$errors[] = $def[0] . ' was not saved: describe what it shows first (people who cannot see the photo hear this).';
+			$out[ $key ] = (array) ( $prev[ $key ] ?? array( 'id' => 0 ) );
+			continue;
+		}
+		$item = array( 'id' => $id, 'focus' => cclb_p_focus_clean( $row['focus'] ?? '' ) );
+		if ( $def[1] ) {
+			$item['alt'] = $id ? $alt : '';
+		}
+		if ( $id ) {
+			cclb_p_ensure_sizes( $id, 'hero' === $key );
+			cclb_p_weight_check( $id, $def[3], $def[2], $def[0], $errors );
+		}
+		$out[ $key ] = $item;
+	}
+	$v   = (array) ( $in['visit_video'] ?? array() );
+	$url = cclb_p_youtube( $v['url'] ?? '', $errors );
+	$out['visit_video'] = array(
+		'url'     => $url,
+		'title'   => $url ? cclb_p_text( $v['title'] ?? '', 120 ) : '',
+		'caption' => $url ? cclb_p_text( $v['caption'] ?? '', 160 ) : '',
+		'credit'  => $url ? cclb_p_text( $v['credit'] ?? '', 80 ) : '',
+	);
+	return $out;
+}
+
+function cclb_p_save_gallery( $r, &$errors ) {
+	$gallery = array();
+	foreach ( (array) ( $r['gallery'] ?? array() ) as $g ) {
+		$vid = cclb_p_youtube( $g['video'] ?? '', $errors );
+		$id  = cclb_p_image_id( $g['id'] ?? 0 );
+		$img = esc_url_raw( wp_unslash( $g['image'] ?? '' ) );
+		if ( ! $id && $img ) {
+			$id = cclb_p_image_id( attachment_url_to_postid( $img ) );
+		}
+		if ( $vid ) { // a video wins over a photo in the same row
+			$id  = 0;
+			$img = '';
+		}
+		if ( ! $id && ! $vid ) {
+			continue;
+		}
+		$alt = cclb_p_text( $g['alt'] ?? '', 160 );
+		if ( '' === $alt ) {
+			$errors[] = ( $vid ? 'A video' : 'A photo' ) . ' in "From the parish" was not saved because it has no description. Add one (it is also the caption) and save again.';
+			continue;
+		}
+		if ( $id ) {
+			cclb_p_ensure_sizes( $id );
+			$img = wp_get_attachment_image_url( $id, 'large' ) ?: $img;
+			cclb_p_weight_check( $id, 'cclb-800', 80, '"' . $alt . '"', $errors );
+		}
+		$gallery[] = array(
+			'id'     => $id,
+			'image'  => $img,
+			'video'  => $vid,
+			'alt'    => $alt,
+			'credit' => cclb_p_text( $g['credit'] ?? '', 80 ),
+			'focus'  => cclb_p_focus_clean( $g['focus'] ?? '' ),
+		);
+	}
+	if ( count( $gallery ) > 12 ) {
+		$errors[] = 'You have ' . count( $gallery ) . ' items in "From the parish". The website shows the first 12; remove some or reorder to choose which.';
+	}
+	return $gallery;
 }
 
 add_action( 'admin_post_cclb_parish_save', function () {
@@ -327,22 +550,12 @@ add_action( 'admin_post_cclb_parish_save', function () {
 		$errors[] = 'No valid funds were found, so the Giving section was left as it was.';
 	}
 
-	$gallery = array();
-	foreach ( (array) ( $r['gallery'] ?? array() ) as $g ) {
-		$img = esc_url_raw( wp_unslash( $g['image'] ?? '' ) );
-		$vid = esc_url_raw( wp_unslash( $g['video'] ?? '' ) );
-		if ( $vid && ! preg_match( '#^https://www\.youtube(-nocookie)?\.com/embed/[\w-]{6,}#', $vid ) ) {
-			$errors[] = 'Video address not saved (use a YouTube embed address like https://www.youtube.com/embed/ID): ' . $vid;
-			$vid      = '';
-		}
-		if ( $img || $vid ) {
-			$gallery[] = array( 'image' => $img, 'video' => $vid, 'alt' => cclb_p_text( $g['alt'] ?? '', 160 ) );
-		}
-	}
-	$new['gallery'] = $gallery;
+	$new['media']   = cclb_p_save_media( $r, $old, $errors );
+	$new['gallery'] = cclb_p_save_gallery( $r, $errors );
 
 	cclb_p_save_history( get_option( 'cclb_parish', array() ) );
 	update_option( 'cclb_parish', $new, false );
+	cclb_p_purge_cache();
 	update_option( 'cclb_parish_meta', array( 'by' => wp_get_current_user()->display_name, 'at' => time() ), false );
 
 	$msgs = array( array( 'success', 'Saved. The website now shows these details.' ) );
@@ -363,6 +576,7 @@ add_action( 'admin_post_cclb_parish_restore', function () {
 	if ( $h ) {
 		$last = array_pop( $h );
 		update_option( 'cclb_parish', $last['data'], false );
+		cclb_p_purge_cache();
 		update_option( 'cclb_parish_history', $h, false );
 		update_option( 'cclb_parish_meta', array( 'by' => wp_get_current_user()->display_name . ' (undo)', 'at' => time() ), false );
 		set_transient( 'cclb_parish_notice_' . get_current_user_id(), array( array( 'success', 'Went back to the version before the last save.' ) ), 60 );

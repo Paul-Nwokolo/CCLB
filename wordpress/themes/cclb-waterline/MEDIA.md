@@ -1,7 +1,6 @@
 # Media layer: slots, markup and CSS contracts
 
-The image and video layer for the CCLB Waterline theme. **Design only**: the CSS and JavaScript are
-finished and tested in a static prototype; the PHP that prints this markup is still to be written.
+The image and video layer for the CCLB Waterline theme. **Wired in theme 0.4.0 and plugin 0.3.0**: the PHP that prints this markup is `inc/media.php`, and the slots are filled in Parish Details (Photos on the home page). Photos chosen there get their `cclb-*` sizes built on save, so no thumbnail-regeneration plugin is needed.
 Why it looks the way it does is in `DESIGN.md` at the repo root ("Addendum: images and video").
 What the parish should photograph next is in `SHOTLIST.md`.
 

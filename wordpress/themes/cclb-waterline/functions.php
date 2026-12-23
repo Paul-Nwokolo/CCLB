@@ -4,17 +4,32 @@
  */
 defined( 'ABSPATH' ) || exit;
 
-define( 'CCLB_VERSION', '0.3.1' );
+define( 'CCLB_VERSION', '0.4.0' );
 
 require_once get_template_directory() . '/inc/icons.php';
 require_once get_template_directory() . '/inc/parish.php';
 require_once get_template_directory() . '/inc/parts.php';
+require_once get_template_directory() . '/inc/media.php';
 
 add_action( 'after_setup_theme', function () {
 	add_theme_support( 'title-tag' );
 	add_theme_support( 'html5', array( 'search-form', 'comment-form', 'comment-list', 'gallery', 'caption', 'style', 'script' ) );
 	add_theme_support( 'post-thumbnails' );
+	// Sizes the media layer asks for (MEDIA.md section 3). Photos chosen in Parish Details get these built on save.
+	add_image_size( 'cclb-480', 480, 0 );
+	add_image_size( 'cclb-800', 800, 0 );
+	add_image_size( 'cclb-1024', 1024, 0 );
+	add_image_size( 'cclb-1280', 1280, 0 );
+	add_image_size( 'cclb-hero-tall', 900, 1350, true ); // phone hero, hard crop 2:3
 } );
+
+/* WebP for every generated size: a third to a half the weight of JPEG on these photos. */
+add_filter( 'image_editor_output_format', function ( $f ) {
+	return array_merge( $f, array( 'image/jpeg' => 'image/webp', 'image/png' => 'image/webp' ) );
+} );
+add_filter( 'wp_editor_set_quality', function ( $q, $mime ) {
+	return 'image/webp' === $mime ? 58 : $q;
+}, 10, 2 );
 
 /* Tidy head: the design does not use these. */
 remove_action( 'wp_head', 'print_emoji_detection_script', 7 );
@@ -30,6 +45,7 @@ add_action( 'wp_enqueue_scripts', function () {
 	wp_dequeue_style( 'global-styles' );
 	wp_dequeue_style( 'classic-theme-styles' );
 	wp_enqueue_style( 'cclb-site', get_theme_file_uri( 'assets/css/site.css' ), array(), CCLB_VERSION );
+	wp_enqueue_style( 'cclb-media', get_theme_file_uri( 'assets/css/media.css' ), array( 'cclb-site' ), CCLB_VERSION );
 }, 20 );
 
 /** Keep the admin bar from covering the fixed header. */
@@ -56,7 +72,8 @@ add_action( 'wp_head', function () {
 		echo '<script defer src="' . $u( 'assets/js/vendor/lenis.min.js' ) . '"></script>' . "\n";
 	}
 	echo '<script type="module" src="' . $u( 'assets/js/main.js' ) . '"></script>' . "\n";
-	$data = array( 'masses' => cclb_masses(), 'gallery' => array_values( (array) cclb_parish( 'gallery' ) ) );
+	echo '<script type="module" src="' . $u( 'assets/js/media.js' ) . '"></script>' . "\n";
+	$data = array( 'masses' => cclb_masses() );
 	echo '<script type="application/json" id="cclb-data">' . wp_json_encode( $data, JSON_UNESCAPED_SLASHES | JSON_HEX_TAG | JSON_HEX_AMP ) . '</script>' . "\n";
 }, 5 );
 
@@ -116,6 +133,17 @@ add_action( 'wp_head', function () {
 	echo '<link rel="icon" href="' . esc_url( get_theme_file_uri( 'assets/img/favicon.ico' ) ) . '" sizes="48x48">' . "\n";
 	echo '<link rel="icon" href="' . esc_url( get_theme_file_uri( 'assets/img/favicon-32.png' ) ) . '" type="image/png" sizes="32x32">' . "\n";
 	echo '<link rel="apple-touch-icon" href="' . esc_url( get_theme_file_uri( 'assets/img/apple-touch-icon.png' ) ) . '">' . "\n";
+	if ( is_front_page() && ( $hero = cclb_hero_photo() ) ) {
+		$a = $hero['data'];
+		if ( $a['srcset'] ) {
+			echo '<link rel="preload" as="image" imagesrcset="' . esc_attr( $a['srcset'] ) . '" imagesizes="100vw"' . ( $hero['tall'] ? ' media="(orientation: landscape)"' : '' ) . ' fetchpriority="high">' . "\n";
+		} else {
+			echo '<link rel="preload" as="image" href="' . esc_url( $a['src'] ) . '"' . ( $hero['tall'] ? ' media="(orientation: landscape)"' : '' ) . ' fetchpriority="high">' . "\n";
+		}
+		if ( $hero['tall'] ) {
+			echo '<link rel="preload" as="image" href="' . esc_url( $hero['tall'] ) . '" media="(orientation: portrait)" fetchpriority="high">' . "\n";
+		}
+	}
 	foreach ( array( 'gambetta-400-normal', 'general-sans-500-normal' ) as $f ) {
 		echo '<link rel="preload" href="' . esc_url( get_theme_file_uri( "assets/fonts/$f.woff2" ) ) . '" as="font" type="font/woff2" crossorigin>' . "\n";
 	}

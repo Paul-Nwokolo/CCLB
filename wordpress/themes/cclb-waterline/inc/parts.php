@@ -25,9 +25,9 @@ function cclb_socials() {
 
 /**
  * The waterline hero. $below is trusted HTML (built by the template).
- * $mode: home | inner | lost.
+ * $mode: home | inner | lost. $photo: the hero photo from cclb_hero_photo(), home only.
  */
-function cclb_surface( $mode, $pre, $l1, $l2, $below, $tone = 'air', $id = 'title' ) {
+function cclb_surface( $mode, $pre, $l1, $l2, $below, $tone = 'air', $id = 'title', $photo = null ) {
 	$n      = 9;
 	$slices = '';
 	for ( $i = 0; $i < $n; $i++ ) {
@@ -36,7 +36,7 @@ function cclb_surface( $mode, $pre, $l1, $l2, $below, $tone = 'air', $id = 'titl
 	$title = ( $pre ? '<span class="pre">' . esc_html( $pre ) . '</span> ' : '' )
 		. ( $l1 ? '<span class="ln ln--1">' . esc_html( $l1 ) . '</span> ' : '' )
 		. '<span class="ln ln--2">' . esc_html( $l2 ) . '</span>';
-	$class = 'surface surface--' . ( 'lost' === $mode ? 'inner lost' : $mode );
+	$class = 'surface surface--' . ( 'lost' === $mode ? 'inner lost' : $mode ) . ( $photo ? ' surface--photo' : '' );
 	ob_start();
 	?>
 <section class="<?php echo esc_attr( $class ); ?>" data-surface="<?php echo esc_attr( $mode ); ?>" data-tone="<?php echo esc_attr( $tone ); ?>" aria-labelledby="<?php echo esc_attr( $id ); ?>">
@@ -47,6 +47,7 @@ function cclb_surface( $mode, $pre, $l1, $l2, $below, $tone = 'air', $id = 'titl
     </div>
     <div class="surface__water" data-water>
       <?php echo cclb_wave(); // phpcs:ignore WordPress.Security.EscapeOutput ?>
+      <?php echo $photo ? cclb_hero_picture( $photo ) : ''; // phpcs:ignore WordPress.Security.EscapeOutput ?>
       <div class="surface__water-inner" data-water-inner>
         <div class="surface__title surface__title--wet" aria-hidden="true" data-title-wet><?php echo $title; // phpcs:ignore WordPress.Security.EscapeOutput ?></div>
         <div class="reflection" aria-hidden="true"><div class="reflection__flip" data-reflection><?php echo $slices; // phpcs:ignore WordPress.Security.EscapeOutput ?></div></div>

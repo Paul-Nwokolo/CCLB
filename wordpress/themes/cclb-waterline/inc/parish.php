@@ -7,6 +7,8 @@
  * (Settings > Parish Details) that saves an override in the option `cclb_parish`.
  * Without the plugin the defaults are used, so the theme always renders.
  *
+ * Photos and video: see inc/media.php and MEDIA.md.
+ *
  * Slot types in the week: 'mass', 'prep' (shown with Mass in the footer),
  * 'other' (a normal line) and 'quiet' (muted line, e.g. office hours).
  * `at` (24 hour HH:MM) is only needed for 'mass' slots: it drives "Next Mass".
@@ -110,7 +112,17 @@ function cclb_defaults() {
 				),
 			),
 		),
-		'gallery'   => array(), // items: array( 'image' => url, 'video' => embed url, 'alt' => text )
+		'gallery'   => array(), // items: array( 'id' => attachment id, 'image' => url, 'video' => YouTube address, 'alt' => text, 'credit' => text, 'focus' => '50% 50%' ), at most 12 shown
+		// Photo slots (attachment ids, so WordPress can build the sizes). All empty by default: the page is type only.
+		'media'     => array(
+			'hero'         => array( 'id' => 0, 'focus' => '' ),
+			'week'         => array( 'id' => 0, 'alt' => '', 'focus' => '' ),
+			'door_give'    => array( 'id' => 0, 'focus' => '' ),
+			'door_harvest' => array( 'id' => 0, 'focus' => '' ),
+			'door_join'    => array( 'id' => 0, 'focus' => '' ),
+			'visit'        => array( 'id' => 0, 'alt' => '', 'focus' => '' ),
+			'visit_video'  => array( 'url' => '', 'title' => '', 'caption' => '', 'credit' => '' ),
+		),
 	);
 }
 

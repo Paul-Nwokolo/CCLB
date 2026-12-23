@@ -458,67 +458,6 @@ function initLightbox() {
 }
 
 /* ---------------------------------------------------------------------
-   Gallery: the CMS feed (data/gallery.json) as a strip
-   --------------------------------------------------------------------- */
-const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-const ytId = (url) => (url.match(/(?:embed\/|watch\?v=|youtu\.be\/)([\w-]{6,})/) || [])[1];
-
-async function initGallery() {
-  const strip = $('[data-strip]');
-  if (!strip) return;
-  let items = [];
-  try {
-    items = (Array.isArray(CCLB.gallery) ? CCLB.gallery : []).filter((i) => i.image || i.video);
-  } catch (_) { /* offline: leave the strip empty */ }
-  const section = strip.closest('section');
-  if (!items.length) { if (section) section.hidden = true; return; }
-  const play = '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M8 5.5v13l10.5-6.5z"/></svg>';
-  strip.innerHTML = items.map((it, i) => {
-    const alt = esc(it.alt || '');
-    if (it.video) {
-      const id = ytId(it.video);
-      const thumb = id ? `<img src="https://i.ytimg.com/vi/${id}/hqdefault.jpg" alt="" width="480" height="360" loading="lazy" decoding="async">` : '';
-      return `<li><figure><div class="media"><button class="media__btn" type="button" data-video="${esc(it.video)}" data-title="${alt}">${thumb}<span class="media__play">${play}Play video<span class="sr-only">: ${alt}</span></span></button></div><figcaption>${alt}</figcaption></figure></li>`;
-    }
-    return `<li><figure><div class="media" data-img><button class="media__btn" type="button" data-lightbox="${esc(it.image)}" data-alt="${alt}"><img src="${esc(it.image)}" alt="${alt}" width="800" height="450" loading="${i < 2 ? 'eager' : 'lazy'}" decoding="async"><span class="sr-only">Open larger</span></button></div><figcaption>${alt}</figcaption></figure></li>`;
-  }).join('');
-
-  $$('[data-img] img', strip).forEach((img) => {
-    const check = () => {
-      if (!img.naturalHeight) return;
-      const r = img.naturalWidth / img.naturalHeight;
-      if (r < 1.3 || r > 2.4) img.closest('.media').classList.add('media--contain');
-    };
-    img.complete ? check() : img.addEventListener('load', check, { once: true });
-  });
-
-  strip.addEventListener('click', (e) => {
-    const b = e.target.closest('[data-video]');
-    if (!b) return;
-    const src = b.dataset.video + (b.dataset.video.includes('?') ? '&' : '?') + 'autoplay=1';
-    const f = document.createElement('iframe');
-    f.src = src; f.title = b.dataset.title || 'Parish video';
-    f.allow = 'autoplay; encrypted-media; picture-in-picture; fullscreen'; f.allowFullscreen = true;
-    b.replaceWith(f);
-    f.focus();
-  });
-
-  const prev = $('[data-dir="prev"]');
-  const next = $('[data-dir="next"]');
-  const step = () => (strip.firstElementChild?.getBoundingClientRect().width || 300) + parseFloat(getComputedStyle(strip).columnGap || '24');
-  const sync = () => {
-    if (!prev || !next) return;
-    prev.disabled = strip.scrollLeft < 8;
-    next.disabled = strip.scrollLeft + strip.clientWidth > strip.scrollWidth - 8;
-  };
-  prev?.addEventListener('click', () => strip.scrollBy({ left: -step(), behavior: reduced ? 'auto' : 'smooth' }));
-  next?.addEventListener('click', () => strip.scrollBy({ left: step(), behavior: reduced ? 'auto' : 'smooth' }));
-  strip.addEventListener('scroll', () => gsap.delayedCall(0.05, sync), { passive: true });
-  sync();
-  ScrollTrigger.refresh();
-}
-
-/* ---------------------------------------------------------------------
    Boot
    --------------------------------------------------------------------- */
 async function boot() {
@@ -532,7 +471,6 @@ async function boot() {
   initCopy();
   initLightbox();
   initReveals();
-  initGallery();
   if (!reduced && surfaces.length) gsap.ticker.add(rippleTick);
 
   if (document.fonts?.ready) await Promise.race([document.fonts.ready, new Promise((r) => setTimeout(r, 600))]);
